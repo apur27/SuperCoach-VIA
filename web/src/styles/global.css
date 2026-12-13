@@ -1,4 +1,11 @@
 @import './tokens.css';
+/* Self-hosted OFL fonts (Latin subset): condensed display for labels, serif for headlines. */
+@import '@fontsource/barlow-condensed/latin-600.css';
+@import '@fontsource/barlow-condensed/latin-700.css';
+@import '@fontsource/barlow-condensed/latin-800.css';
+@import '@fontsource/source-serif-4/latin-400.css';
+@import '@fontsource/source-serif-4/latin-600.css';
+@import '@fontsource/source-serif-4/latin-700.css';
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -236,3 +243,98 @@ details.data-table summary, details.provenance summary { cursor: pointer; min-he
 .combo-results [aria-selected="true"] .option-body, .combo-results li:hover .option-body { background: var(--surface-2); outline: 3px solid var(--focus); outline-offset: -3px; }
 .combo-results .name { font-weight: 700; text-decoration: underline; }
 .score { font-weight: 700; }
+
+/* ==========================================================================
+   Editorial footy theme. A sports-page look: newsprint paper, ink rules, a red
+   Sherrin stripe, serif headlines and condensed uppercase labels. Visual only:
+   no layout, behaviour or markup changes.
+   ========================================================================== */
+body { background: var(--bg); -webkit-font-smoothing: antialiased; }
+h1, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.08; margin: var(--space-6) 0 var(--space-3); }
+h2 {
+  font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+  font-size: 1.45rem; line-height: 1.1; padding-top: var(--space-2); border-top: 3px solid var(--rule);
+  display: flex; align-items: center; gap: var(--space-2);
+}
+h2::before { content: ""; flex: none; width: 0.9rem; height: 0.9rem; background: var(--stripe); border-radius: 1px; }
+h3 { font-size: 1.2rem; }
+.lede { font-family: var(--serif); font-size: 1.2rem; line-height: 1.5; }
+
+/* Masthead */
+.site-header { border-bottom: 4px solid var(--stripe); }
+.brand {
+  font-family: var(--display); font-weight: 800; font-size: 1.6rem; text-transform: uppercase; letter-spacing: 0.03em;
+  display: inline-flex; align-items: center; gap: 0.55rem;
+}
+.brand::before {
+  content: ""; flex: none; width: 1.35rem; height: 0.85rem; border-radius: 50%; transform: rotate(-28deg);
+  background: var(--stripe); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+  background-image: linear-gradient(90deg, transparent 46%, rgba(255, 255, 255, 0.9) 46% 54%, transparent 54%);
+}
+.header-tools label { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.85rem; }
+.header-tools select { background: var(--surface); }
+.nav-toggle, .more-toggle { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.site-nav { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.site-nav a, .more-toggle {
+  font-family: var(--display); font-weight: 700; font-size: 1.08rem; text-transform: uppercase; letter-spacing: 0.06em;
+}
+.site-nav a:hover { text-decoration: none; box-shadow: inset 0 -3px 0 rgba(255, 255, 255, 0.35); }
+.site-nav a[aria-current="page"] { background: transparent; text-decoration: none; box-shadow: inset 0 -4px 0 var(--stripe); }
+
+/* Context strip reads like a dateline */
+.context { background: var(--surface); border-bottom: 1px solid var(--border); }
+.context dt, .context-more > summary {
+  font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.85rem;
+}
+.breadcrumbs ol { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* Cards and sections: square, ink top rule, no shadows */
+.card, .home-section {
+  border-radius: var(--radius); border: 1px solid var(--border); border-top: 3px solid var(--rule);
+  background: var(--surface);
+}
+.home-section > h2, .card > h2 { border-top: 0; padding-top: 0; }
+.banner { border-radius: var(--radius); border-left-width: 5px; }
+
+/* Badges as small sports tags */
+.badge { border-radius: 2px; font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0 0.4em; }
+
+/* Buttons */
+button, .button {
+  font-family: var(--display); font-weight: 700; font-size: 1.02rem; text-transform: uppercase; letter-spacing: 0.06em;
+  border-radius: var(--radius); transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+button:hover:not([disabled]), .button:hover { filter: brightness(1.08); }
+button.secondary, .button.secondary { background: transparent; color: var(--text); border: 1.5px solid var(--rule); }
+button.secondary:hover, .button.secondary:hover { background: var(--rule); color: var(--bg); filter: none; }
+.explore-links .button, .explore-links a { justify-content: flex-start; padding-left: var(--space-4); }
+input[type="search"], input[type="text"], select, textarea { border-radius: var(--radius); }
+.field label, .field legend { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.95rem; }
+
+/* Tables: the newspaper ladder */
+.table-wrap { border: 0; border-top: 3px solid var(--rule); border-bottom: 1px solid var(--rule); border-radius: 0; }
+caption { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+thead th {
+  background: var(--surface); border-bottom: 2px solid var(--rule); font-family: var(--display); font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.92rem;
+}
+.table-wrap thead .row-identity { background: var(--surface); }
+tbody tr:nth-child(even) { background: var(--zebra); }
+tbody tr:nth-child(even) .row-identity { background: var(--zebra); }
+tbody tr:hover, tbody tr:hover .row-identity { background: var(--surface-2); }
+td { border-bottom-color: var(--border); }
+td.num { font-variant-numeric: tabular-nums; font-weight: 500; }
+.score { font-family: var(--display); font-weight: 800; font-size: 1.1em; letter-spacing: 0.02em; }
+
+/* Footer: dark band under a red stripe */
+.site-footer { background: var(--header-bg); color: var(--nav-text); border-top: 4px solid var(--stripe); }
+.site-footer a { color: var(--nav-text); font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.site-footer .muted { color: var(--nav-text); opacity: 1; }
+.site-footer .muted a { text-transform: none; letter-spacing: 0; font-family: var(--font); }
+.site-footer code { color: var(--nav-text); }
+@media (max-width: 1023px) {
+  /* Keep the compact mobile masthead within its height budget (usability.spec). */
+  .brand { font-size: 1.25rem; }
+  .header-tools label { font-size: 0.8rem; }
+}

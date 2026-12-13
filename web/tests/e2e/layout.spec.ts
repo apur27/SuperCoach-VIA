@@ -91,7 +91,7 @@ test('theme choice persists and dark tokens apply', async ({ page }) => {
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe('rgb(13, 22, 38)');
+  expect(bg).toBe('rgb(15, 17, 19)');
 });
 
 test('time zone option relabels instants', async ({ page }) => {
