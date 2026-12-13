@@ -1,0 +1,136 @@
+# Season Lab: team ratings, season Monte Carlo, player form and matchup edges, then
+# plain-English summaries from a LOCAL LLM (no hosted API).
+#
+# Job 1 (compute) runs the CUDA/NumPy analysis. It uses CuPy on a GPU when the runner has
+# one, and NumPy on the CPU when not, so it works on the free ubuntu runner. To use a GPU
+# runner, set repository variable SEASONLAB_COMPUTE_RUNNER to its labels as JSON,
+# e.g. ["self-hosted","abipur"].
+#
+# Job 2 (summarise) runs the local model on Abhi's PC through a self-hosted runner with the
+# label in SEASONLAB_LLM_RUNNER (default ["self-hosted","abipur"]). That PC must be on and
+# its runner service online; if it is not, the job waits in the queue. Job 1 always writes
+# template summaries, so a result exists even when the PC is off.
+#
+# This workflow never commits or pushes. Outputs are build artifacts and the job summary
+# (CLAUDE.md: only the harness writes to main). It never runs on pull requests, so code from
+# a fork cannot reach the self-hosted runner.
+
+name: season-lab
+
+on:
+  schedule:
+    # AFL season only (March-September). 20:17 UTC Mon/Wed = 06:17 AEST Tue/Thu:
+    # after the weekend round is settled, and again before the next round starts.
+    - cron: "17 20 * 3-9 1,3"
+  workflow_dispatch:
+    inputs:
+      season:
+        description: "Season (default: current year)"
+        required: false
+        default: ""
+      sims:
+        description: "Number of simulations"
+        required: false
+        default: "200000"
+      skip_llm:
+        description: "Skip the local-LLM job (templates only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: season-lab
+  cancel-in-progress: false
+
+env:
+  SEASON: ${{ inputs.season }}
+  SIMS: ${{ inputs.sims || '200000' }}
+
+jobs:
+  compute:
+    runs-on: ${{ vars.SEASONLAB_COMPUTE_RUNNER && fromJSON(vars.SEASONLAB_COMPUTE_RUNNER) || 'ubuntu-24.04' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          version: "0.12.18"
+      - name: Install locked environment
+        # legacy group: the afltables fixture reader (scrapers/game_scraper.py) needs requests.
+        run: uv sync --locked --group legacy
+      - name: Add CuPy when a CUDA GPU is present
+        shell: bash
+        run: |
+          if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L; then
+            uv pip install "cupy-cuda12x>=13"
+          else
+            echo "No CUDA GPU on this runner: the analysis runs on NumPy (CPU)."
+          fi
+      - name: Run Season Lab
+        shell: bash
+        run: |
+          season="${SEASON:-$(date -u +%Y)}"
+          uv run --locked --no-sync python -m supercoach_via.seasonlab.cli run \
+            --season "$season" --sims "$SIMS" --out-dir season-lab-out
+          uv run --locked --no-sync python -m supercoach_via.seasonlab.cli summarise \
+            --analysis "season-lab-out/season_lab_${season}.json" --model "" --out-dir season-lab-out
+          cat "season-lab-out/season_lab_${season}.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: season-lab-analysis
+          path: season-lab-out/
+          retention-days: 30
+
+  summarise:
+    needs: compute
+    if: ${{ !inputs.skip_llm }}
+    runs-on: ${{ vars.SEASONLAB_LLM_RUNNER && fromJSON(vars.SEASONLAB_LLM_RUNNER) || fromJSON('["self-hosted","abipur"]') }}
+    timeout-minutes: 90
+    env:
+      # GGUF weights from Hugging Face, cached on the PC after the first download.
+      MODEL_REPO: ${{ vars.SEASONLAB_MODEL_REPO || 'bartowski/Qwen2.5-7B-Instruct-GGUF' }}
+      MODEL_FILE: ${{ vars.SEASONLAB_MODEL_FILE || 'Qwen2.5-7B-Instruct-Q4_K_M.gguf' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          version: "0.12.18"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: season-lab-analysis
+          path: season-lab-out
+      - name: Install environment and llama-cpp-python (CUDA build when a GPU is present)
+        shell: bash
+        run: |
+          uv sync --locked
+          if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L; then
+            export CMAKE_ARGS="-DGGML_CUDA=on"
+          fi
+          uv pip install "llama-cpp-python>=0.3" "huggingface_hub>=0.34"
+      - name: Get the model (cached on the runner)
+        shell: bash
+        run: |
+          model_dir="${RUNNER_TOOL_CACHE:-$HOME/.cache}/seasonlab-models"
+          mkdir -p "$model_dir"
+          if [ ! -f "$model_dir/$MODEL_FILE" ]; then
+            uv run --locked --no-sync hf download "$MODEL_REPO" "$MODEL_FILE" --local-dir "$model_dir"
+          fi
+          echo "SEASONLAB_MODEL=$model_dir/$MODEL_FILE" >> "$GITHUB_ENV"
+      - name: Write summaries with the local model
+        shell: bash
+        run: |
+          analysis="$(ls season-lab-out/season_lab_*[0-9].json | head -1)"
+          uv run --locked --no-sync python -m supercoach_via.seasonlab.cli summarise \
+            --analysis "$analysis" --model "$SEASONLAB_MODEL" --out-dir season-lab-llm
+          cat season-lab-llm/*_summaries.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: season-lab-summaries
+          path: season-lab-llm/
+          retention-days: 30
