@@ -1,13 +1,12 @@
-"""Plain-English summaries from a local LLM (no API), with a hard fact gate.
+"""Plain-English Season Lab summaries.
 
-Each section of the analysis becomes a short FACTS block. The model rewrites only those facts.
-Before a summary is kept, :func:`check_text` rejects it if it contains any number, or names
-any club, that is not in that section's FACTS. A rejected summary is retried, then replaced
-by a template sentence built from the same facts, so the output can never carry a number
-the analysis did not produce.
-
-The model runs on the local machine through ``llama-cpp-python`` (GGUF weights; CUDA when
-built with ``-DGGML_CUDA=on``). Nothing is sent to a hosted API.
+Factual sentences come from deterministic templates built from the analysis. An optional local
+model (``llama-cpp-python``, GGUF weights, no hosted API) may only REWORD a template. A rewording
+is kept only when :func:`rewording_problems` finds nothing: the same clubs, numbers, signs, units
+and dates in the same order as the template, no new capitalised name, and none of the claim
+words this data cannot support (injury, selection, price, role, trade advice and so on). Any
+model error or rejected rewording falls back to the template. This is a narrow check, not a
+guarantee that every sentence is true; the template's numbers come straight from the analysis.
 """
 
 from __future__ import annotations
@@ -18,11 +17,22 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 SYSTEM_PROMPT = (
-    "You are an AFL analyst writing for footy fans. Write 2 or 3 short sentences in plain "
-    "Australian English. Use ONLY the FACTS given. Do not add any number, percentage, club, "
-    "player or result that is not in FACTS. Copy numbers exactly as written."
+    "You reword one short AFL summary for footy fans in plain Australian English. Keep every club, "
+    "number, sign, unit and date exactly as written and in the same order. Add no new facts, names, "
+    "injuries, selections, prices or advice. Reply with the reworded text only."
 )
-NUMBER = re.compile(r"\d+(?:\.\d+)?")
+_NUMBER = r"[+-]?\d+(?:\.\d+)?"
+_UNIT_WORDS = ("points", "point", "pts", "disposals", "games", "game", "goals", "percentage points", "pp")
+_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2} (?:January|February|March|April|May|June|July|August|"
+                   r"September|October|November|December) \d{4}\b")
+_NUM_UNIT = re.compile(rf"({_NUMBER})(%|\s+(?:{'|'.join(sorted(_UNIT_WORDS, key=len, reverse=True))})\b)?")
+#: words for claims this data cannot support
+UNSUPPORTED = re.compile(
+    r"\b(injur\w*|hamstring|knee|concuss\w*|suspen\w*|omit\w*|dropped|selected|selection|unavailable|available|"
+    r"availability|role|price\w*|priced|trade\w*|buy|sell|captain\w*|tag(?:ged|ging)?|supercoach score\w*|"
+    r"guarantee\w*|lock|certain\w*)\b",
+    re.IGNORECASE,
+)
 
 
 class TextModel(Protocol):
@@ -33,8 +43,8 @@ class TextModel(Protocol):
 class Section:
     id: str
     title: str
-    facts: str
     template: str
+    links: dict[str, str] = field(default_factory=dict)  # club/player/match ids the text refers to
 
 
 @dataclass(frozen=True)
@@ -79,6 +89,82 @@ class LlamaCppModel:
         return str(resp["choices"][0]["message"]["content"]).strip()
 
 
+# ---------------------------------------------------------------- claim extraction
+
+
+def claims(text: str, clubs: Sequence[str]) -> list[str]:
+    """Ordered claim tokens: club names (longest first), dates, and numbers with sign and unit."""
+    spans: list[tuple[int, str]] = []
+    taken = [False] * len(text)
+
+    def claim(start: int, end: int, token: str) -> None:
+        if any(taken[start:end]):
+            return
+        for i in range(start, end):
+            taken[i] = True
+        spans.append((start, token))
+
+    for club in sorted(clubs, key=len, reverse=True):
+        for m in re.finditer(rf"\b{re.escape(club)}\b", text):
+            claim(m.start(), m.end(), club)
+    for m in _DATE.finditer(text):
+        claim(m.start(), m.end(), m.group(0))
+    for m in _NUM_UNIT.finditer(text):
+        num, unit = m.group(1), (m.group(2) or "")
+        unit = unit.strip()
+        claim(m.start(), m.end(), f"{num}{unit}" if unit == "%" else (f"{num} {unit}" if unit else num))
+    return [tok for _, tok in sorted(spans)]
+
+
+def _structure(tokens: Sequence[str], clubs: Sequence[str]) -> tuple[tuple[str, ...], tuple[tuple[str, str], ...]]:
+    """Clubs in first-mention order, and each number/date with the club named last before it."""
+    club_set = set(clubs)
+    order: list[str] = []
+    attributed: list[tuple[str, str]] = []
+    last = ""
+    for tok in tokens:
+        if tok in club_set:
+            last = tok
+            if tok not in order:
+                order.append(tok)
+        else:
+            attributed.append((tok, last))
+    return tuple(order), tuple(attributed)
+
+
+def _names(text: str) -> set[str]:
+    """Capitalised words that are not the first word of a sentence."""
+    out = set()
+    for sentence in re.split(r"(?<=[.!?:;])\s+", text):
+        words = re.findall(r"[A-Za-z][\w']*", sentence)
+        out |= {w.rstrip("'s") for w in words[1:] if w[0].isupper()}
+    return out
+
+
+def rewording_problems(candidate: str, template: str, clubs: Sequence[str]) -> list[str]:
+    """Why a rewording may not replace the template (empty = acceptable)."""
+    problems: list[str] = []
+    if not candidate.strip():
+        return ["empty rewording"]
+    got, want = claims(candidate, clubs), claims(template, clubs)
+    if _structure(got, clubs) != _structure(want, clubs):
+        if sorted(set(got)) == sorted(set(want)):
+            problems.append(f"order of clubs and numbers differs: {got} != {want}")
+        else:
+            problems.append(f"claims differ: {got} != {want}")
+    bad = UNSUPPORTED.findall(candidate)
+    if bad:
+        problems.append(f"unsupported claim words: {sorted({b.lower() for b in bad})}")
+    allowed = _names(template) | {w for c in clubs for w in c.split()}
+    new_names = sorted(n for n in _names(candidate) - allowed if n not in {"I", "The", "A", "An"})
+    if new_names:
+        problems.append(f"new name not in the template: {new_names}")
+    return problems
+
+
+# ---------------------------------------------------------------- sections
+
+
 def _pct(x: float | None) -> str:
     return "n/a" if x is None else f"{100 * x:.0f}%"
 
@@ -92,87 +178,83 @@ def _slug(text: str) -> str:
 
 
 def build_sections(a: dict[str, Any]) -> list[Section]:
+    clubs: dict[str, str] = a["clubs"]
+    o = a["outlook"]
+    season = a["meta"]["season"]
+    through = a["provenance"]["data_through"]
     sections: list[Section] = []
-    outlook = sorted(a["outlook"], key=lambda t: -(t["premiership_prob"] or 0))
-    fav = outlook[:4]
-    bubble = [t for t in a["outlook"] if t["top8_prob"] is not None and 0.2 <= t["top8_prob"] <= 0.8]
-    facts = [f"{t['team']}: flag chance {_pct(t['premiership_prob'])}, top 8 chance {_pct(t['top8_prob'])}, "
-             f"top 4 chance {_pct(t['top4_prob'])}" for t in fav]
-    facts += [f"On the top 8 bubble: {t['team']} ({_pct(t['top8_prob'])})" for t in bubble[:4]]
-    template = "Flag favourites: " + "; ".join(f"{t['team']} {_pct(t['premiership_prob'])}" for t in fav) + "."
-    if bubble:
-        template += " On the top 8 bubble: " + ", ".join(
-            f"{t['team']} {_pct(t['top8_prob'])}" for t in bubble[:4]
-        ) + "."
-    sections.append(Section("season-outlook", "Premiership outlook", "\n".join(facts), template))
+
+    def name(cid: str) -> str:
+        return clubs.get(cid, cid)
+
+    if o["status"] == "completed":
+        p, r = o["premier"], o["runner_up"]
+        text = f"{p['name']} won the {season} premiership"
+        gf = o.get("grand_final")
+        if gf:
+            ps, rs = ((gf["home_score"], gf["away_score"]) if gf["home"] == p["club_id"]
+                      else (gf["away_score"], gf["home_score"]))
+            text += f", beating {r['name']} {ps} to {rs} in the Grand Final on {gf['date']}"
+        text += ". The season is complete, so no odds are shown."
+        sections.append(Section("season-outlook", "Premiership outlook", text, {"premier": p["club_id"]}))
+    elif o["status"] == "unavailable":
+        text = f"Season odds are withheld: {o['reason']}."
+        if through:
+            text += f" The ladder uses recorded results to {through}."
+        sections.append(Section("season-outlook", "Premiership outlook", text))
+    else:
+        live = [t for t in o["teams"] if not t["eliminated"]]
+        fav = sorted(live, key=lambda t: -(t["premiership_prob"] or 0))[:4]
+        prefix = "Hypothetical replay. " if o["status"] == "hypothetical_replay" else ""
+        text = prefix + "Flag favourites: " + "; ".join(f"{t['name']} {_pct(t['premiership_prob'])}" for t in fav)
+        text += f". Odds use results before {a['provenance']['cutoff']}."
+        sections.append(Section("season-outlook", "Premiership outlook", text))
 
     ratings = a["ratings"]
     if ratings:
-        top, bottom = ratings[:3], ratings[-3:]
-        movers = sorted(ratings, key=lambda r: -(r["trend"] or 0))[:2]
-        facts = [f"Strongest: {r['team']} net rating {_signed(r['net'])} points per game" for r in top]
-        facts += [f"Weakest: {r['team']} net rating {_signed(r['net'])} points per game" for r in bottom]
-        facts += [f"Rising: {r['team']} rating trend {_signed(r['trend'])} over the last 5 games" for r in movers]
-        template = ("Strongest sides by rating: " + ", ".join(f"{r['team']} {_signed(r['net'])}" for r in top)
-                    + ". Rising fastest: " + ", ".join(f"{r['team']} {_signed(r['trend'])}" for r in movers) + ".")
-        sections.append(Section("team-strength", "Team strength", "\n".join(facts), template))
+        top = ratings[:3]
+        text = ("Strongest sides by rating: " + ", ".join(f"{r['name']} {_signed(r['net'])}" for r in top)
+                + " points per game against an average side.")
+        sections.append(Section("team-strength", "Team strength", text))
 
-    if a["players"]:
-        hot = a["players"][:5]
-        facts = [f"{p['player']} ({p['team']}): last 5 games average {p['recent_avg']:.1f} points, "
-                 f"season average {p['season_avg']:.1f}" for p in hot]
-        facts += [f"Breakout: {p['player']} ({p['team']}) up {p['form_delta']:.1f} points on season average"
-                  for p in a["breakouts"][:3]]
-        template = "In-form players: " + "; ".join(f"{p['player']} {p['recent_avg']:.1f}" for p in hot) + "."
-        sections.append(Section("player-form", "Player form", "\n".join(facts), template))
+    pl = a["players"]
+    if pl["status"] == "available" and pl["in_form"]:
+        rows = {r["player_id"] or r["player"]: r for r in pl["rows"]}
+        hot = [rows[i] for i in pl["in_form"][:5]]
+        text = ("Highest Lab points over the last 5 regular-season games: "
+                + "; ".join(f"{p['player']} {p['recent_avg']:.1f}" for p in hot)
+                + ". Lab points are not SuperCoach scores.")
+        sections.append(Section("player-form", "Player form", text, {p["player"]: p["player_id"] for p in hot}))
 
-    for mb in a["matchups"]:
-        pr = mb["prediction"]
-        h, aw = mb["home"], mb["away"]
-        facts = [f"{h} v {aw}: {h} win chance {_pct(pr['home_win_prob'])}, expected margin "
-                 f"{_signed(pr['expected_margin'])} points, 80% range {_signed(pr['margin_low'])} to "
-                 f"{_signed(pr['margin_high'])}"]
-        for e in mb["edges"][:3]:
-            leader = h if e["edge"] > 0 else aw
-            facts.append(f"{e['stat'].replace('_', ' ')}: {leader} edge of {abs(e['edge']):.1f} per game")
-        template = f"{h} {_pct(pr['home_win_prob'])} to beat {aw}, by {_signed(pr['expected_margin'])} points."
-        sections.append(Section(f"matchup-{_slug(h)}-v-{_slug(aw)}", f"{h} v {aw}", "\n".join(facts), template))
+    for g in a["next_stage"]["games"]:
+        pr = g["prediction"]
+        h, aw = g["home_name"], g["away_name"]
+        text = (f"{h} v {aw}: {h} win chance {_pct(pr['home_win_prob'])}, expected margin "
+                f"{_signed(pr['expected_margin'])} points.")
+        if not g["home_order_known"]:
+            text += " Home order is unknown, so no home advantage is applied."
+        sections.append(Section(f"match-{_slug(h)}-v-{_slug(aw)}", f"{h} v {aw}", text,
+                                {"match_id": g["match_id"] or ""}))
+    _ = name
     return sections
 
 
-def check_text(text: str, facts: str, known_teams: Sequence[str]) -> list[str]:
-    """Problems that block a summary: numbers or clubs not present in ``facts``."""
-    allowed = set(NUMBER.findall(facts))
-    problems = [f"number {n}" for n in NUMBER.findall(text) if n not in allowed]
-    in_text, in_facts = _teams_in(text, known_teams), _teams_in(facts, known_teams)
-    problems += [f"team {t}" for t in known_teams if t in in_text and t not in in_facts]
-    return list(dict.fromkeys(problems))
-
-
-def _teams_in(text: str, known_teams: Sequence[str]) -> set[str]:
-    """Clubs named in ``text``. Longer names match first, so "North Melbourne" is not "Melbourne"."""
-    found: set[str] = set()
-    for team in sorted(known_teams, key=len, reverse=True):
-        pattern = re.compile(rf"\b{re.escape(team)}\b")
-        if pattern.search(text):
-            found.add(team)
-            text = pattern.sub(" ", text)
-    return found
-
-
 def summarise(a: dict[str, Any], *, model: TextModel | None, retries: int = 1) -> list[Summary]:
-    teams = [r["team"] for r in a["ratings"]] + [t["team"] for t in a["outlook"]]
-    teams = list(dict.fromkeys(teams))
+    club_names = list(a["clubs"].values())
     out: list[Summary] = []
     for s in build_sections(a):
         rejected: list[str] = []
         text, source = s.template, "template"
         if model is not None:
-            prompt = f"Section: {s.title}\nFACTS:\n{s.facts}\n\nWrite the summary."
+            prompt = f"TEMPLATE:\n{s.template}\n\nReword the TEMPLATE."
             for _ in range(retries + 1):
-                candidate = model.generate(prompt).strip()
-                problems = check_text(candidate, s.facts, teams)
-                if candidate and not problems:
+                try:
+                    candidate = model.generate(prompt).strip()
+                except Exception as exc:  # noqa: BLE001 - any model failure falls back to the template
+                    rejected.append(f"model error: {type(exc).__name__}")
+                    break
+                problems = rewording_problems(candidate, s.template, club_names)
+                if not problems:
                     text, source = candidate, "llm"
                     break
                 rejected += problems
@@ -180,11 +262,13 @@ def summarise(a: dict[str, Any], *, model: TextModel | None, retries: int = 1) -
     return out
 
 
-def render_summaries(summaries: Sequence[Summary], season: int) -> str:
+def render_summaries(summaries: Sequence[Summary], a: dict[str, Any]) -> str:
+    pv = a["provenance"]
     llm = sum(s.source == "llm" for s in summaries)
-    note = (f"{llm} of {len(summaries)} written by a local model from the Season Lab facts; the rest are templates. "
-            "Every number passed a fact check against the analysis.")
-    lines = [f"# Season Lab summaries — {season}", "", note, ""]
+    note = (f"Factual sentences are templates built from the Season Lab analysis (results before {pv['cutoff']}). "
+            f"{llm} of {len(summaries)} were reworded by a local model; a rewording is kept only when its clubs, "
+            "numbers, signs, units and dates match the template. This is a narrow check, not a guarantee.")
+    lines = [f"# Season Lab summaries — {a['meta']['season']}", "", note, "", f"> {pv['audit_scope']}", ""]
     for s in summaries:
         lines += [f"## {s.title}", "", s.text, ""]
     return "\n".join(lines).rstrip() + "\n"

@@ -22,6 +22,7 @@ export interface PublicContracts {
   PredictionSet?: PredictionSet;
   QualityReport?: QualityReport;
   ReleaseManifest?: ReleaseManifest;
+  SeasonLabRelease?: SeasonLabRelease;
   TeamIndex?: TeamIndex;
   TeamSeason?: TeamSeason;
 }
@@ -864,6 +865,112 @@ export interface ResourceRef {
 }
 /**
  * This interface was referenced by `PublicContracts`'s JSON-Schema
+ * via the `definition` "SeasonLabRelease".
+ */
+export interface SeasonLabRelease {
+  audit_scope: string | null;
+  clubs: LabClub[];
+  cutoff: string | null;
+  data_through: string | null;
+  finals_format: string | null;
+  fixture_issues: string[];
+  fixture_source: string | null;
+  fixture_status: string | null;
+  games: LabGame[];
+  input_snapshot_id: string | null;
+  limitations: string[];
+  model_version: string | null;
+  next_stage_label: string | null;
+  next_stage_note: string | null;
+  outlook_reason: string | null;
+  outlook_status: ('available' | 'unavailable' | 'completed' | 'hypothetical_replay') | null;
+  phase: string | null;
+  players: LabPlayer[];
+  players_reason: string | null;
+  players_status: string | null;
+  players_unit: 'lab_points';
+  players_window: string | null;
+  premier: LabClubRef | null;
+  reason: string | null;
+  runner_up: LabClubRef | null;
+  season: number | null;
+  status: 'available' | 'unavailable';
+}
+/**
+ * Ladder row plus season odds. Odds are null when the outlook withholds them.
+ *
+ * This interface was referenced by `PublicContracts`'s JSON-Schema
+ * via the `definition` "LabClub".
+ */
+export interface LabClub {
+  /**
+   * null when the club is not in this release
+   */
+  club_id: string | null;
+  draws: number;
+  eliminated: boolean;
+  expected_wins: number | null;
+  finals_prob: number | null;
+  losses: number;
+  name: string;
+  percentage: number | null;
+  played: number;
+  points: number;
+  position: number;
+  premiership_prob: number | null;
+  top4_prob: number | null;
+  wins: number;
+}
+/**
+ * This interface was referenced by `PublicContracts`'s JSON-Schema
+ * via the `definition` "LabGame".
+ */
+export interface LabGame {
+  away_club_id: string | null;
+  away_name: string;
+  expected_margin: number | null;
+  home_club_id: string | null;
+  home_name: string;
+  home_order_known: boolean;
+  home_win_prob: number | null;
+  /**
+   * null when the game is not in this release (e.g. a final from the rule)
+   */
+  match_id: string | null;
+}
+/**
+ * Lab points (a fantasy-style formula), not disposals and not SuperCoach scores.
+ *
+ * This interface was referenced by `PublicContracts`'s JSON-Schema
+ * via the `definition` "LabPlayer".
+ */
+export interface LabPlayer {
+  club_id: string | null;
+  games: number;
+  last_date: string | null;
+  name: string;
+  /**
+   * null when the player is not in this release
+   */
+  player_id: string | null;
+  recent_lab_points: number | null;
+  recent_rise: boolean;
+  season_lab_points: number | null;
+  small_sample: boolean;
+}
+/**
+ * This interface was referenced by `PublicContracts`'s JSON-Schema
+ * via the `definition` "LabClubRef".
+ */
+export interface LabClubRef {
+  /**
+   * null when the club is not in this release
+   */
+  club_id: string | null;
+  name: string;
+}
+/**
+ * This interface was referenced by `PublicContracts`'s JSON-Schema
  * via the `definition` "TeamIndex".
  */
 export interface TeamIndex {
@@ -978,9 +1085,10 @@ export interface ResourceTypes {
   prediction_set: PredictionSet;
   quality: QualityReport;
   release: ReleaseManifest;
+  season_lab: SeasonLabRelease;
   team_index: TeamIndex;
   team_season: TeamSeason;
 }
 export type ResourceKind = keyof ResourceTypes;
-export const RESOURCE_KINDS = ["accuracy_index","accuracy_report","article","article_index","downloads","history_index","history_table","lists_index","lists_season","live_index","live_snapshot","match_detail","match_index","overview","player_detail","player_index","player_season_games","prediction_index","prediction_set","quality","release","team_index","team_season"] as const;
+export const RESOURCE_KINDS = ["accuracy_index","accuracy_report","article","article_index","downloads","history_index","history_table","lists_index","lists_season","live_index","live_snapshot","match_detail","match_index","overview","player_detail","player_index","player_season_games","prediction_index","prediction_set","quality","release","season_lab","team_index","team_season"] as const;
 export const PUBLIC_SCHEMA_VERSION = 1;

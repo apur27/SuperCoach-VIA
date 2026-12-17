@@ -141,3 +141,50 @@ def row_date_quality(row_date: date | None, match_date: date | None, season: int
     if is_legacy_synthetic_date(row_date, season):
         return DateQuality.INFERRED
     return DateQuality.SOURCE
+
+
+# ---------------------------------------------------------------------------
+# Season competition rules: one table for finals format and home-and-away length.
+# ---------------------------------------------------------------------------
+
+#: Supported finals systems and how many clubs qualify for each.
+FINALS_QUALIFIERS: dict[str, int] = {"final_eight": 8, "wildcard_ten": 10}
+
+#: (first season, last season, finals format). The AFL final eight ran 2000-2025. In 2026 the
+#: top six went straight to the main finals and 7th-10th played a wildcard round
+#: (https://www.afl.com.au/news/1589531). Seasons outside this table are not supported; a
+#: later season stays unsupported until its format is confirmed and added here.
+_FINALS_FORMATS: tuple[tuple[int, int, str], ...] = (
+    (2000, 2025, "final_eight"),
+    (2026, 2026, "wildcard_ten"),
+)
+
+#: Home-and-away games per club, where every club played the same number. Seasons with an
+#: uneven count (e.g. 2015, one cancelled game) are left out: completeness cannot be proven.
+_GAMES_PER_CLUB: dict[int, int] = {
+    **{s: 22 for s in range(2000, 2015)},
+    **{s: 22 for s in range(2016, 2020)},
+    2020: 17,
+    2021: 22,
+    2022: 22,
+    2023: 23,
+    2024: 23,
+    2025: 23,
+    2026: 23,
+}
+
+
+@dataclass(frozen=True)
+class SeasonRules:
+    season: int
+    finals_format: str | None  # key of FINALS_QUALIFIERS, or None when unsupported
+    games_per_club: int | None  # None when not known for this season
+
+    @property
+    def finals_qualifiers(self) -> int | None:
+        return FINALS_QUALIFIERS.get(self.finals_format) if self.finals_format else None
+
+
+def season_rules(season: int) -> SeasonRules:
+    fmt = next((f for lo, hi, f in _FINALS_FORMATS if lo <= season <= hi), None)
+    return SeasonRules(season=season, finals_format=fmt, games_per_club=_GAMES_PER_CLUB.get(season))

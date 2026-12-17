@@ -546,6 +546,9 @@ def build_release_cmd(
     ] = None,
     content_root: Annotated[Path, typer.Option("--content-root", help="article path root")] = Path(),
     live_root: Annotated[Path | None, typer.Option("--live-root", help="live monitor state root")] = None,
+    season_lab: Annotated[
+        Path | None, typer.Option("--season-lab", help="Season Lab JSON (seasonlab/2) built from the same snapshot")
+    ] = None,
     editorial: Annotated[str, typer.Option("--editorial", help="only 'off' is supported for numeric releases")] = "off",
     demo_label: Annotated[bool, typer.Option("--demo", help="label every output DEMO")] = False,
     config: ConfigOpt = None,
@@ -580,6 +583,7 @@ def build_release_cmd(
                 content_root=content_root if content_manifest else None,
                 content_manifest=content_manifest,
                 live_root=live_root,
+                season_lab=season_lab,
                 demo=demo_label,
             )
         except (OSError, ValueError, KeyError) as exc:

@@ -83,11 +83,14 @@ def test_player_form_flags_breakout_and_ranks_by_recent_form() -> None:
     )
     table = player_form_table(df, window=5, min_games=5)
     names = [p.player for p in table]
-    assert "Rookie" not in names  # under min_games
+    rookie = next(p for p in table if p.player == "Rookie")  # small samples stay visible
+    assert rookie.small_sample is True and rookie.recent_rise is False and rookie.games == 2
+    assert names[-1] == "Rookie"  # listed after the players with a full sample
     riser = next(p for p in table if p.player == "Riser")
     steady = next(p for p in table if p.player == "Steady")
-    assert riser.breakout is True
-    assert steady.breakout is False
+    assert riser.recent_rise is True and riser.breakout is True  # breakout kept as a compatible alias
+    assert steady.recent_rise is False
+    assert riser.last_date == "2026-04-11" and riser.first_date == "2026-04-01"
     assert steady.consistency == pytest.approx(1.0)
     assert riser.recent_avg == pytest.approx(3 * (20 + 22 + 24 + 25 + 26) / 5)
     assert riser.form_delta > 0
@@ -138,3 +141,44 @@ def test_matchup_breakdown_without_profiles_still_predicts() -> None:
     mb = matchup_breakdown({}, [], "A", "B")
     assert mb.edges == []
     assert mb.prediction.home_win_prob > 0.5  # home ground advantage only
+
+
+def _snap_rows() -> pd.DataFrame:
+    base = {"club_id": "collingwood", "opponent_club_id": "st_kilda", "season": 2026, "stage_type": "regular",
+            "kicks": 10, "handballs": 5, "marks": 4, "tackles": 3, "frees_for": 1, "frees_against": 1,
+            "hitouts": 0, "goals": 2, "behinds": 1, "disposals": 15, "contested_possessions": 6, "clearances": 4,
+            "time_on_ground_pct": 85.0}
+    rows = []
+    for i in range(6):
+        rows.append({**base, "player_id": "legacy:williams_bailey_10101997", "display_name": "Bailey Williams",
+                     "match_id": f"m{i}", "stage_label": str(i + 1), "match_date": f"2026-04-{i + 1:02d}"})
+        rows.append({**base, "player_id": "legacy:williams_bailey_17042000", "display_name": "Bailey Williams",
+                     "club_id": "west_coast", "match_id": f"n{i}", "stage_label": str(i + 1),
+                     "match_date": f"2026-04-{i + 1:02d}", "kicks": 20})
+    rows.append({**rows[0], "match_id": "f1", "stage_label": "EF", "stage_type": "final", "match_date": "2026-09-05",
+                 "kicks": 40})
+    return pd.DataFrame(rows)
+
+
+def test_players_with_the_same_name_stay_separate_by_id() -> None:
+    from supercoach_via.seasonlab.player_form import lab_points, prepare_snapshot_games
+
+    df = prepare_snapshot_games(_snap_rows())
+    table = player_form_table(df, window=3, min_games=5)
+    ids = sorted(p.player_id for p in table)
+    assert ids == ["legacy:williams_bailey_10101997", "legacy:williams_bailey_17042000"]
+    a = next(p for p in table if p.player_id.endswith("10101997"))
+    assert a.club_id == "collingwood" and a.games == 6  # the final is not in the regular-season window
+    assert a.finals_games == 1
+    assert a.last_date == "2026-09-05"  # last appearance includes finals
+    assert lab_points(df).iloc[0] == 30 + 10 + 12 + 12 + 1 - 3 + 0 + 12 + 1
+
+
+def test_lab_points_are_unavailable_when_a_scoring_stat_is_unrecorded() -> None:
+    from supercoach_via.seasonlab.player_form import lab_points, prepare_snapshot_games
+
+    rows = _snap_rows()
+    rows.loc[0, "tackles"] = None  # not recorded (null), not zero
+    pts = lab_points(prepare_snapshot_games(rows))
+    assert pd.isna(pts.iloc[0])
+    assert not pd.isna(pts.iloc[1])

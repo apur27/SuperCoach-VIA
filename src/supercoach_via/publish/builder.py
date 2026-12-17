@@ -192,6 +192,7 @@ class ReleaseInputs:
     content_root: Path | None = None
     content_manifest: Path | None = None
     live_root: Path | None = None
+    season_lab: Path | None = None  # seasonlab/2 JSON; published only if built from this snapshot
     report_overlays: Mapping[str, str] = field(default_factory=dict)
     clock: Clock | None = None
     public_base: str | None = None
@@ -740,6 +741,8 @@ def _build_all(
         tick("players_s")
         accuracy_rows = _accuracy(b, inputs, forecast, light)
         _lists(b, q)
+        if inputs.season_lab is not None:
+            b.put_json("lab/index.json", _season_lab(b, q, inputs.season_lab), "season_lab")
         articles = _publish_articles(b, inputs)
         leaders = {
             stat: player_analytics.season_leaders(q, stat, b.season, n=LEADER_N) for stat, _label in LEADER_STATS
@@ -1553,6 +1556,24 @@ def _accuracy(b: _Build, inputs: ReleaseInputs, forecast: _Forecast, light: Hist
 # ---------------------------------------------------------------------------
 # Lists, articles, overview, quality
 # ---------------------------------------------------------------------------
+
+
+def _season_lab(b: _Build, q: SnapshotQuery, path: Path) -> Any:
+    from supercoach_via.publish.season_lab import season_lab_resource, unavailable
+
+    try:
+        lab = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return unavailable(f"Season Lab output could not be read ({type(exc).__name__})")
+    if not isinstance(lab, dict):
+        return unavailable("Season Lab output is not a JSON object")
+    return season_lab_resource(
+        lab,
+        snapshot_id=b.manifest.snapshot_id,
+        players={str(r[0]) for r in q.rows("SELECT player_id FROM players")},
+        clubs={str(r[0]) for r in q.rows("SELECT club_id FROM clubs")},
+        matches={str(r[0]) for r in q.rows("SELECT match_id FROM matches")},
+    )
 
 
 def _lists(b: _Build, q: SnapshotQuery) -> None:

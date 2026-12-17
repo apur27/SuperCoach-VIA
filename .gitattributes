@@ -1,0 +1,3 @@
+# The demo release fixture is checked byte for byte against its manifest sha256 values.
+# Never convert its line endings (core.autocrlf=true on Windows changed LF to CRLF and broke them).
+web/tests/fixtures/demo-release/** -text

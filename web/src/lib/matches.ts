@@ -52,3 +52,22 @@ export function reasonText(reason: string | null | undefined): string {
   if (!reason) return 'No reason was recorded.';
   return REASONS[reason] ?? reason;
 }
+
+export type SeasonReview =
+  | { kind: 'complete'; match: MatchSummary; winner: string; loser: string }
+  | { kind: 'latest'; match: MatchSummary };
+
+/**
+ * What the home page leads with. A season is shown as complete only when the newest recorded
+ * result is a decided Grand Final and nothing is scheduled; otherwise the latest result.
+ */
+export function seasonReview(recent: readonly MatchSummary[], upcoming: readonly MatchSummary[]): SeasonReview | null {
+  const latest = recent[0];
+  if (!latest) return null;
+  const decidedGf = latest.stage_id === 'gf' && latest.status === 'complete' && latest.winner_club_id !== null;
+  if (decidedGf && upcoming.length === 0) {
+    const homeWon = latest.winner_club_id === latest.home.club_id;
+    return { kind: 'complete', match: latest, winner: homeWon ? latest.home.name : latest.away.name, loser: homeWon ? latest.away.name : latest.home.name };
+  }
+  return { kind: 'latest', match: latest };
+}

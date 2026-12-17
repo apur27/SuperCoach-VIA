@@ -45,3 +45,23 @@ test.describe('watchlist', () => {
     await expect(page.getByText(/saved only for this page visit/i)).toBeVisible();
   });
 });
+
+test.describe('watchlist on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test('cards show name, latest change, selection and next match without sideways scroll', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('supercoach-via:watchlist:v1', JSON.stringify({ version: 1, ids: ['legacy:demo_player_a1', 'legacy:demo_player_b1'] })));
+    await page.goto('watchlist/');
+    const cards = page.getByTestId('watch-card');
+    await expect(cards).toHaveCount(2);
+    const first = cards.first();
+    await expect(first.getByRole('link', { name: 'Demo Player A1' })).toBeVisible();
+    await expect(first).toContainText('Latest');
+    await expect(first).toContainText(/Selection(Named in the team list|Selection not confirmed|No team list in this release)/);
+    await expect(first).toContainText('Next match');
+    await expect(first).not.toContainText(/omitted|dropped|deadline/i);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    const stored = await page.evaluate(() => localStorage.getItem('supercoach-via:watchlist:v1'));
+    expect(JSON.parse(stored!)).toEqual({ version: 1, ids: ['legacy:demo_player_a1', 'legacy:demo_player_b1'] });
+  });
+});

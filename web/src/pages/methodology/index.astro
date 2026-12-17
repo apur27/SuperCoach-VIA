@@ -26,6 +26,19 @@ const acc = readResource('accuracy_index', 'accuracy/index.json');
       <li><strong>Ladder</strong>: regular-season matches only; finals are reported separately. Percentage is points for divided by points against (not defined when nothing was conceded).</li>
       <li><strong>Heuristics</strong> on team pages are labelled rules of thumb, not model outputs.</li>
     </ul>
+    <h3 id="metric-definitions">Match statistics</h3>
+    <dl class="metric-defs">
+      <dt id="def-disposals">Disposals</dt><dd>Kicks plus handballs.</dd>
+      <dt id="def-contested_possessions">Contested possessions</dt><dd>Possessions won while the ball is in dispute, for example from a ground-ball contest or a hard-ball get.</dd>
+      <dt id="def-clearances">Clearances</dt><dd>The first effective disposal that moves the ball out of a stoppage area, or a free kick that does so. A clearance is not a first possession: the first possession is the first player to gain the ball after a stoppage, and that player may not clear it.</dd>
+      <dt id="def-hitouts">Hit-outs</dt><dd>A ruck knocks the ball out of a ruck contest with clear control. The ball can go to a teammate or to the opposition. A <em>hit-out to advantage</em> reaches the intended teammate; this release has hit-outs only.</dd>
+      <dt id="def-tackles">Tackles</dt><dd>Holding an opponent in possession to stop or slow a disposal.</dd>
+      <dt id="def-goals">Goals</dt><dd>Six-point scores kicked by the player.</dd>
+      <dt id="def-time_on_ground_pct">Time on ground</dt><dd>The share of the match the player was on the ground, in percent. A change between two games is in percentage points.</dd>
+      <dt id="def-centre_attendances">Centre-bounce attendances</dt><dd>Not in this release. Without them, clearances alone cannot prove a midfield role.</dd>
+      <dt id="def-supercoach">SuperCoach scores</dt><dd>Not in this release: no permitted source is available. Lab points and disposals are different measures and are not SuperCoach scores.</dd>
+    </dl>
+    <p class="muted">Definitions follow the AFL stats glossary (afl.com.au, “Stats glossary: every stat explained”).</p>
   </section>
   <section aria-labelledby="missing-h">
     <h2 id="missing-h">Missing data</h2>

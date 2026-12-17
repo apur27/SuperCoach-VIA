@@ -1,0 +1,639 @@
+{
+  "$defs": {
+    "LabClub": {
+      "additionalProperties": false,
+      "description": "Ladder row plus season odds. Odds are null when the outlook withholds them.",
+      "properties": {
+        "club_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null when the club is not in this release",
+          "title": "Club Id"
+        },
+        "draws": {
+          "title": "Draws",
+          "type": "integer"
+        },
+        "eliminated": {
+          "title": "Eliminated",
+          "type": "boolean"
+        },
+        "expected_wins": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expected Wins"
+        },
+        "finals_prob": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Finals Prob"
+        },
+        "losses": {
+          "title": "Losses",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "percentage": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Percentage"
+        },
+        "played": {
+          "title": "Played",
+          "type": "integer"
+        },
+        "points": {
+          "title": "Points",
+          "type": "integer"
+        },
+        "position": {
+          "title": "Position",
+          "type": "integer"
+        },
+        "premiership_prob": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Premiership Prob"
+        },
+        "top4_prob": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Top4 Prob"
+        },
+        "wins": {
+          "title": "Wins",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "club_id",
+        "name",
+        "position",
+        "played",
+        "wins",
+        "draws",
+        "losses",
+        "points",
+        "percentage",
+        "eliminated",
+        "premiership_prob",
+        "finals_prob",
+        "top4_prob",
+        "expected_wins"
+      ],
+      "title": "LabClub",
+      "type": "object"
+    },
+    "LabClubRef": {
+      "additionalProperties": false,
+      "properties": {
+        "club_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null when the club is not in this release",
+          "title": "Club Id"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "club_id",
+        "name"
+      ],
+      "title": "LabClubRef",
+      "type": "object"
+    },
+    "LabGame": {
+      "additionalProperties": false,
+      "properties": {
+        "away_club_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Away Club Id"
+        },
+        "away_name": {
+          "title": "Away Name",
+          "type": "string"
+        },
+        "expected_margin": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expected Margin"
+        },
+        "home_club_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Home Club Id"
+        },
+        "home_name": {
+          "title": "Home Name",
+          "type": "string"
+        },
+        "home_order_known": {
+          "title": "Home Order Known",
+          "type": "boolean"
+        },
+        "home_win_prob": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Home Win Prob"
+        },
+        "match_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null when the game is not in this release (e.g. a final from the rule)",
+          "title": "Match Id"
+        }
+      },
+      "required": [
+        "match_id",
+        "home_club_id",
+        "away_club_id",
+        "home_name",
+        "away_name",
+        "home_order_known",
+        "home_win_prob",
+        "expected_margin"
+      ],
+      "title": "LabGame",
+      "type": "object"
+    },
+    "LabPlayer": {
+      "additionalProperties": false,
+      "description": "Lab points (a fantasy-style formula), not disposals and not SuperCoach scores.",
+      "properties": {
+        "club_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Club Id"
+        },
+        "games": {
+          "title": "Games",
+          "type": "integer"
+        },
+        "last_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Date"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "player_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null when the player is not in this release",
+          "title": "Player Id"
+        },
+        "recent_lab_points": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recent Lab Points"
+        },
+        "recent_rise": {
+          "title": "Recent Rise",
+          "type": "boolean"
+        },
+        "season_lab_points": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Season Lab Points"
+        },
+        "small_sample": {
+          "title": "Small Sample",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "player_id",
+        "name",
+        "club_id",
+        "games",
+        "season_lab_points",
+        "recent_lab_points",
+        "small_sample",
+        "recent_rise",
+        "last_date"
+      ],
+      "title": "LabPlayer",
+      "type": "object"
+    }
+  },
+  "$id": "https://supercoach-via.local/schemas/v1/season_lab.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "audit_scope": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Audit Scope"
+    },
+    "clubs": {
+      "items": {
+        "$ref": "#/$defs/LabClub"
+      },
+      "title": "Clubs",
+      "type": "array"
+    },
+    "cutoff": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Cutoff"
+    },
+    "data_through": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Data Through"
+    },
+    "finals_format": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Finals Format"
+    },
+    "fixture_issues": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Fixture Issues",
+      "type": "array"
+    },
+    "fixture_source": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Fixture Source"
+    },
+    "fixture_status": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Fixture Status"
+    },
+    "games": {
+      "items": {
+        "$ref": "#/$defs/LabGame"
+      },
+      "title": "Games",
+      "type": "array"
+    },
+    "input_snapshot_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Input Snapshot Id"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "model_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Model Version"
+    },
+    "next_stage_label": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Next Stage Label"
+    },
+    "next_stage_note": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Next Stage Note"
+    },
+    "outlook_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Outlook Reason"
+    },
+    "outlook_status": {
+      "anyOf": [
+        {
+          "enum": [
+            "available",
+            "unavailable",
+            "completed",
+            "hypothetical_replay"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Outlook Status"
+    },
+    "phase": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Phase"
+    },
+    "players": {
+      "items": {
+        "$ref": "#/$defs/LabPlayer"
+      },
+      "title": "Players",
+      "type": "array"
+    },
+    "players_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Players Reason"
+    },
+    "players_status": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Players Status"
+    },
+    "players_unit": {
+      "const": "lab_points",
+      "title": "Players Unit",
+      "type": "string"
+    },
+    "players_window": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Players Window"
+    },
+    "premier": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LabClubRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Reason"
+    },
+    "runner_up": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LabClubRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "season": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Season"
+    },
+    "status": {
+      "enum": [
+        "available",
+        "unavailable"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "reason",
+    "season",
+    "cutoff",
+    "data_through",
+    "input_snapshot_id",
+    "model_version",
+    "fixture_status",
+    "fixture_source",
+    "fixture_issues",
+    "finals_format",
+    "audit_scope",
+    "outlook_status",
+    "outlook_reason",
+    "phase",
+    "premier",
+    "runner_up",
+    "clubs",
+    "next_stage_label",
+    "next_stage_note",
+    "games",
+    "players_status",
+    "players_reason",
+    "players_unit",
+    "players_window",
+    "players",
+    "limitations"
+  ],
+  "title": "SeasonLabRelease",
+  "type": "object",
+  "x-public-schema-version": 1
+}

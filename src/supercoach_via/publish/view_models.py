@@ -950,6 +950,90 @@ class Overview(PublicModel):
     warnings: list[str]
 
 
+# ---------------------------------------------------------------------------
+# Season Lab (optional; validated and linked by publish.season_lab)
+# ---------------------------------------------------------------------------
+
+
+class LabClubRef(PublicModel):
+    club_id: str | None = Field(description="null when the club is not in this release")
+    name: str
+
+
+class LabClub(PublicModel):
+    """Ladder row plus season odds. Odds are null when the outlook withholds them."""
+
+    club_id: str | None = Field(description="null when the club is not in this release")
+    name: str
+    position: int
+    played: int
+    wins: int
+    draws: int
+    losses: int
+    points: int
+    percentage: float | None
+    eliminated: bool
+    premiership_prob: float | None
+    finals_prob: float | None
+    top4_prob: float | None
+    expected_wins: float | None
+
+
+class LabGame(PublicModel):
+    match_id: str | None = Field(description="null when the game is not in this release (e.g. a final from the rule)")
+    home_club_id: str | None
+    away_club_id: str | None
+    home_name: str
+    away_name: str
+    home_order_known: bool
+    home_win_prob: float | None
+    expected_margin: float | None
+
+
+class LabPlayer(PublicModel):
+    """Lab points (a fantasy-style formula), not disposals and not SuperCoach scores."""
+
+    player_id: str | None = Field(description="null when the player is not in this release")
+    name: str
+    club_id: str | None
+    games: int
+    season_lab_points: float | None
+    recent_lab_points: float | None
+    small_sample: bool
+    recent_rise: bool
+    last_date: str | None
+
+
+class SeasonLabRelease(PublicModel):
+    status: Literal["available", "unavailable"]
+    reason: str | None
+    season: int | None
+    cutoff: str | None
+    data_through: str | None
+    input_snapshot_id: str | None
+    model_version: str | None
+    fixture_status: str | None
+    fixture_source: str | None
+    fixture_issues: list[str]
+    finals_format: str | None
+    audit_scope: str | None
+    outlook_status: Literal["available", "unavailable", "completed", "hypothetical_replay"] | None
+    outlook_reason: str | None
+    phase: str | None
+    premier: LabClubRef | None
+    runner_up: LabClubRef | None
+    clubs: list[LabClub]
+    next_stage_label: str | None
+    next_stage_note: str | None
+    games: list[LabGame]
+    players_status: str | None
+    players_reason: str | None
+    players_unit: Literal["lab_points"]
+    players_window: str | None
+    players: list[LabPlayer]
+    limitations: list[str]
+
+
 #: Resource key -> model, used for schema export and release validation.
 PUBLIC_MODELS: dict[str, type[PublicModel]] = {
     "release": ReleaseManifest,
@@ -975,4 +1059,5 @@ PUBLIC_MODELS: dict[str, type[PublicModel]] = {
     "live_snapshot": LiveSnapshot,
     "quality": QualityReport,
     "downloads": Downloads,
+    "season_lab": SeasonLabRelease,
 }

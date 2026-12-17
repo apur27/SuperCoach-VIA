@@ -9,6 +9,7 @@ export const PRIMARY_NAV: NavItem[] = [
 export const MORE_NAV: NavItem[] = [
   { key: 'teams', label: 'Teams', href: 'teams/' },
   { key: 'accuracy', label: 'Accuracy', href: 'accuracy/' },
+  { key: 'lab', label: 'Season Lab', href: 'lab/' },
   { key: 'articles', label: 'Articles', href: 'articles/' },
   { key: 'lists', label: 'Lists', href: 'lists/' },
   { key: 'watchlist', label: 'Watchlist', href: 'watchlist/' },

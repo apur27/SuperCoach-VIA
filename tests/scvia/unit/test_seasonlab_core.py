@@ -171,14 +171,16 @@ def test_simulation_probabilities_are_consistent() -> None:
 def test_simulation_is_reproducible_with_seed() -> None:
     played = _league(8)
     remaining = [("T0", "T1"), ("T2", "T3")]
-    a = simulate_season(played, remaining, season=2026, n_sims=500, seed=3, prefer_gpu=False)
-    b = simulate_season(played, remaining, season=2026, n_sims=500, seed=3, prefer_gpu=False)
+    kw = {"season": 2026, "n_sims": 500, "seed": 3, "prefer_gpu": False, "finals_format": "final_eight"}
+    a = simulate_season(played, remaining, **kw)
+    b = simulate_season(played, remaining, **kw)
     assert [t.premiership_prob for t in a.teams] == [t.premiership_prob for t in b.teams]
 
 
 def test_simulation_with_no_remaining_games_locks_ladder() -> None:
     played = _league(9)
-    result = simulate_season(played, [], season=2026, n_sims=200, seed=1, prefer_gpu=False)
+    result = simulate_season(played, [], season=2026, n_sims=200, seed=1, prefer_gpu=False,
+                             finals_format="final_eight")
     probs = sorted((t.top8_prob for t in result.teams), reverse=True)
     assert probs == [1.0] * 8 + [0.0]
 
@@ -186,9 +188,12 @@ def test_simulation_with_no_remaining_games_locks_ladder() -> None:
 def test_simulation_rejects_too_few_teams_for_finals() -> None:
     played = _league(5)
     with pytest.raises(ValueError, match="at least 8 teams"):
+        simulate_season(played, [], season=2026, n_sims=10, seed=1, prefer_gpu=False, finals_format="final_eight")
+    with pytest.raises(ValueError, match="at least 10 teams"):  # 2026 rule: ten clubs qualify
         simulate_season(played, [], season=2026, n_sims=10, seed=1, prefer_gpu=False)
 
 
 def test_simulation_rejects_unknown_fixture_team() -> None:
     with pytest.raises(ValueError, match="Unknown team"):
-        simulate_season(_league(8), [("T0", "Nobody")], season=2026, n_sims=10, seed=1, prefer_gpu=False)
+        simulate_season(_league(8), [("T0", "Nobody")], season=2026, n_sims=10, seed=1, prefer_gpu=False,
+                        finals_format="final_eight")

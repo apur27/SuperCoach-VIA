@@ -41,12 +41,19 @@ class MatchupBreakdown:
 
 
 def team_game_stats(player_games: pd.DataFrame) -> pd.DataFrame:
-    """One row per team per game: the sum of its players' stats."""
+    """One row per team per regular-season game: the sum of its players' stats.
+
+    With snapshot rows the stable ``match_id`` is part of the key, so the opponent join below
+    uses match id + club, never names or round numbers alone.
+    """
     cols = [s for s in MATCHUP_STATS if s in player_games.columns]
-    df = player_games[KEYS + cols].copy()
+    if "stage_type" in player_games.columns:
+        player_games = player_games[player_games["stage_type"] != "final"]
+    keys = KEYS + (["match_id"] if "match_id" in player_games.columns else [])
+    df = player_games[keys + cols].copy()
     for c in cols:
         df[c] = pd.to_numeric(df[c], errors="coerce").fillna(0)
-    return df.groupby(KEYS, as_index=False)[cols].sum()
+    return df.groupby(keys, as_index=False)[cols].sum()
 
 
 def team_profiles(team_games: pd.DataFrame) -> dict[str, dict[str, Any]]:
@@ -54,8 +61,9 @@ def team_profiles(team_games: pd.DataFrame) -> dict[str, dict[str, Any]]:
     if team_games.empty:
         return {}
     cols = [s for s in MATCHUP_STATS if s in team_games.columns]
-    opp = team_games[["team", "date", *cols]].rename(columns={"team": "opponent", **{c: f"{c}_against" for c in cols}})
-    merged = team_games.merge(opp, on=["opponent", "date"], how="left")
+    on = ["opponent", "match_id"] if "match_id" in team_games.columns else ["opponent", "date"]
+    opp = team_games[["team", on[1], *cols]].rename(columns={"team": "opponent", **{c: f"{c}_against" for c in cols}})
+    merged = team_games.merge(opp, on=on, how="inner", validate="many_to_one")
     out: dict[str, dict[str, Any]] = {}
     for team, g in merged.groupby("team"):
         prof: dict[str, Any] = {"games": len(g)}

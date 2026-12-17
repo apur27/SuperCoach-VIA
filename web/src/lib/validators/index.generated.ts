@@ -25,6 +25,7 @@ export const VALIDATOR_LOADERS: { [K in ResourceKind]: () => Promise<GeneratedVa
   prediction_set: () => import('./prediction_set.generated.js').then((m) => m.validate as unknown as GeneratedValidator<ResourceTypes['prediction_set']>),
   quality: () => import('./quality.generated.js').then((m) => m.validate as unknown as GeneratedValidator<ResourceTypes['quality']>),
   release: () => import('./release.generated.js').then((m) => m.validate as unknown as GeneratedValidator<ResourceTypes['release']>),
+  season_lab: () => import('./season_lab.generated.js').then((m) => m.validate as unknown as GeneratedValidator<ResourceTypes['season_lab']>),
   team_index: () => import('./team_index.generated.js').then((m) => m.validate as unknown as GeneratedValidator<ResourceTypes['team_index']>),
   team_season: () => import('./team_season.generated.js').then((m) => m.validate as unknown as GeneratedValidator<ResourceTypes['team_season']>),
 };

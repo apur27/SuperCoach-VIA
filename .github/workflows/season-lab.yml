@@ -75,7 +75,7 @@ jobs:
         run: |
           season="${SEASON:-$(date -u +%Y)}"
           uv run --locked --no-sync python -m supercoach_via.seasonlab.cli run \
-            --season "$season" --sims "$SIMS" --out-dir season-lab-out
+            --season "$season" --sims "$SIMS" --fixture afltables --out-dir season-lab-out
           uv run --locked --no-sync python -m supercoach_via.seasonlab.cli summarise \
             --analysis "season-lab-out/season_lab_${season}.json" --model "" --out-dir season-lab-out
           cat "season-lab-out/season_lab_${season}.md" >> "$GITHUB_STEP_SUMMARY"

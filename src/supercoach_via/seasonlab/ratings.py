@@ -29,6 +29,9 @@ class Match:
     away: str
     home_score: int
     away_score: int
+    match_id: str | None = None
+    venue: str | None = None
+    neutral: bool = False  # True when the source gives no home/away order
 
 
 @dataclass(frozen=True)
@@ -104,8 +107,14 @@ def load_matches_csv(matches_dir: Path, years: Iterable[int]) -> list[Match]:
     return out
 
 
-def rate_teams(games: Sequence[Match], *, season: int, params: RatingParams | None = None) -> list[TeamRating]:
-    """Rate every team as at the latest game of ``season`` (or its start, if none is played)."""
+def rate_teams(
+    games: Sequence[Match], *, season: int, params: RatingParams | None = None, teams: Iterable[str] | None = None
+) -> list[TeamRating]:
+    """Rate every team as at the latest game of ``season`` (or its start, if none is played).
+
+    ``teams`` chooses which clubs to report (e.g. all season entrants, so a club yet to play keeps
+    its carried-over rating). By default: the clubs of ``season``, else of the latest season seen.
+    """
     p = params or RatingParams()
     history = sorted((g for g in games if g.year <= season), key=lambda g: g.date)
     if not history:
@@ -129,8 +138,9 @@ def rate_teams(games: Sequence[Match], *, season: int, params: RatingParams | No
             regress()
             current_year = g.year
         year_teams[g.year].update((g.home, g.away))
-        exp_h = league_avg + p.home_advantage / 2 + attack[g.home] - defence[g.away]
-        exp_a = league_avg - p.home_advantage / 2 + attack[g.away] - defence[g.home]
+        hga = 0.0 if g.neutral else p.home_advantage
+        exp_h = league_avg + hga / 2 + attack[g.home] - defence[g.away]
+        exp_a = league_avg - hga / 2 + attack[g.away] - defence[g.home]
         err_h = g.home_score - exp_h
         err_a = g.away_score - exp_a
         attack[g.home] += p.k * err_h
@@ -144,9 +154,9 @@ def rate_teams(games: Sequence[Match], *, season: int, params: RatingParams | No
     if current_year < season:
         regress()
 
-    teams = year_teams.get(season) or year_teams[max(year_teams)]
+    chosen = set(teams) if teams is not None else (year_teams.get(season) or year_teams[max(year_teams)])
     out = []
-    for team in sorted(teams):
+    for team in sorted(chosen):
         net = attack[team] + defence[team]
         series = nets[team]
         past = series[-6] if len(series) >= 6 else (series[0] if series else net)

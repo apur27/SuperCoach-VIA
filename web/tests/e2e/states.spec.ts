@@ -1,6 +1,6 @@
 // W05 + W09: loading/empty/error-retry/stale states via interception; malformed payloads;
 // old-release missing-resource recovery.
-import { test, expect, overrideResource } from './helpers';
+import { test, expect, expectClean, overrideResource } from './helpers';
 
 test.describe('fetch states', () => {
   test('server error shows retry, and retry recovers', async ({ page }) => {
@@ -82,4 +82,11 @@ test.describe('fetch states', () => {
     await page.clock.runFor(300_000);
     expect(hits).toBe(n);
   });
+});
+
+test('Season Lab shows an unavailable state when the release has no Lab output (demo and older releases)', async ({ page, problems }) => {
+  await page.goto('lab/');
+  await expect(page.getByTestId('lab-unavailable')).toContainText('not available in this release');
+  await expect(page.getByTestId('lab-unavailable')).toContainText('no Season Lab output');
+  expectClean(problems);
 });

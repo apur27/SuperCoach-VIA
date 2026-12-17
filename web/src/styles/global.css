@@ -338,3 +338,26 @@ td.num { font-variant-numeric: tabular-nums; font-weight: 500; }
   .brand { font-size: 1.25rem; }
   .header-tools label { font-size: 0.8rem; }
 }
+
+/* Compare two games (player game log) */
+.game-compare { border-left: 4px solid var(--stripe); padding-left: 0.75rem; }
+.compare-table th[scope="col"] { vertical-align: bottom; }
+.compare-sub { display: block; font-weight: 400; font-size: 0.85em; color: var(--text-muted); text-transform: none; letter-spacing: 0; }
+tbody tr.is-compared, tbody tr.is-compared .row-identity { background: var(--surface-2); box-shadow: inset 4px 0 0 var(--stripe); }
+.metric-defs dt { font-weight: 700; margin-top: 0.5rem; }
+.metric-defs dd { margin: 0 0 0 1rem; }
+
+/* Home: season review first; project story in a disclosure at the end */
+.season-review { border-top: 4px solid var(--stripe); padding-top: 0.5rem; }
+.story-disclosure > summary { cursor: pointer; }
+.story-disclosure > summary > h2 { display: inline; }
+
+/* Watchlist cards: one column on phones, no sideways scroll */
+.watch-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+.watch-card { background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--stripe); padding: var(--space-3); min-width: 0; overflow-wrap: anywhere; }
+.watch-card h3 { margin: 0 0 var(--space-2); }
+.watch-card dl { margin: 0 0 var(--space-2); }
+.watch-card dl > div { display: grid; grid-template-columns: 6.5rem 1fr; gap: var(--space-2); }
+.watch-card dt { font-family: var(--display); text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.8rem; color: var(--text-muted); }
+.watch-card dd { margin: 0; }
+.watch-card .watch-context { margin: calc(-1 * var(--space-1, 0.25rem)) 0 var(--space-2); }
