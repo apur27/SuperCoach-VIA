@@ -13,7 +13,8 @@ const PAIRS: [string, string, number][] = [
   ['--link', '--bg', 4.5], ['--link', '--surface', 4.5], ['--accent-text', '--accent', 4.5],
   ['--stale-text', '--stale-bg', 4.5], ['--error-text', '--error-bg', 4.5], ['--ok-text', '--ok-bg', 4.5],
   ['--demo-text', '--demo-bg', 4.5], ['--nav-text', '--nav-bg', 4.5], ['--header-text', '--header-bg', 4.5],
-  ['--focus', '--bg', 3], ['--focus', '--header-bg', 3], ['--border-strong', '--bg', 3], ['--chart-1', '--surface', 3], ['--chart-2', '--surface', 3],
+  ['--focus', '--bg', 3], ['--focus', '--header-bg', 3], ['--border-strong', '--bg', 3], ['--chart-1', '--surface', 3], ['--chart-2', '--surface', 3], ['--chart-3', '--surface', 3], ['--chart-4', '--surface', 3],
+  ['--ok-text', '--surface', 4.5], ['--text', '--surface-2', 4.5], ['--text-muted', '--surface-2', 4.5],
 ];
 
 describe('colour tokens meet WCAG 2.2 AA', () => {

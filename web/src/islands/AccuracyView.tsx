@@ -2,6 +2,8 @@ import type { AccuracyIndex, AccuracyReport, MetricBlock } from '../lib/contract
 import { parseUrlState, serializeUrlState, type StateSpec } from '../lib/filters';
 import { isSafeResourcePath, withBase } from '../lib/ids';
 import { formatPercent, formatStat } from '../lib/format';
+import { plainNote } from '../lib/matches';
+import { statLabel } from '../lib/stat-label';
 import { DataState } from './common/DataState';
 import { siteBase, useResource, useUrlSearch } from './common/runtime';
 import { BarChart } from './common/Charts';
@@ -39,7 +41,7 @@ export default function AccuracyView({ index, releaseId }: { index: AccuracyInde
           <div className="field">
             <label htmlFor="acc-report">Report</label>
             <select id="acc-report" value={entry ? `${entry.model_id}-${entry.season ?? 'all'}` : ''} onChange={(e) => update({ report: e.target.value })}>
-              {reports.map((r) => <option key={r.resource} value={`${r.model_id}-${r.season ?? 'all'}`}>{r.label}</option>)}
+              {reports.map((r) => <option key={r.resource} value={`${r.model_id}-${r.season ?? 'all'}`}>{plainNote(r.label)}</option>)}
             </select>
           </div>
         ) : null}
@@ -54,12 +56,20 @@ export default function AccuracyView({ index, releaseId }: { index: AccuracyInde
 function Report({ r, dim, setDim, releaseId, base }: { r: AccuracyReport; dim: string | undefined; setDim: (d: string | undefined) => void; releaseId: string; base: string }) {
   const dims = [...new Set(r.cohorts.map((c) => c.dimension))];
   const d = dim && dims.includes(dim) ? dim : dims[0];
+  const name = statLabel(d ?? 'cohort').toLowerCase();
   const cohorts = r.cohorts.filter((c) => c.dimension === d);
   const p = r.populations;
   return (
     <div className="stack">
-      <h2>{r.label}</h2>
-      <p className="muted">Model <code>{r.model_id}</code> vs baseline <code>{r.baseline_id ?? 'none'}</code> · origin <strong>{r.origin}</strong> · season {r.season ?? 'all'}. {r.promotion}</p>
+      <h2>{plainNote(r.label)}</h2>
+      <dl className="tiles" aria-label="Accuracy in short">
+        <div className="tile"><dt className="tile-label">Average miss</dt><dd className="tile-value">{fmt(r.headline.mae, 'num')}</dd><dd className="tile-note">disposals per player-game</dd></div>
+        <div className="tile"><dt className="tile-label">Within 5 disposals</dt><dd className="tile-value">{fmt(r.headline.within_5, 'pct')}</dd><dd className="tile-note">of forecasts</dd></div>
+        <div className="tile"><dt className="tile-label">Within 10 disposals</dt><dd className="tile-value">{fmt(r.headline.within_10, 'pct')}</dd><dd className="tile-note">of forecasts</dd></div>
+        <div className="tile"><dt className="tile-label">Forecasts checked</dt><dd className="tile-value">{r.headline.n.toLocaleString('en-AU')}</dd><dd className="tile-note">{r.season === null ? 'all seasons' : `season ${r.season}`}</dd></div>
+      </dl>
+      <p className="muted">{ORIGIN_LABEL[r.origin]}. {r.promotion}</p>
+      <details className="provenance"><summary>Model names</summary><p className="muted">Model <code>{r.model_id}</code>. Baseline <code>{r.baseline_id ?? 'none'}</code>.</p></details>
       <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable table: Headline metrics">
         <table>
           <caption>Headline accuracy: champion vs baseline (pooled over all scored player-games)</caption>
@@ -85,12 +95,12 @@ function Report({ r, dim, setDim, releaseId, base }: { r: AccuracyReport; dim: s
           <>
             <div className="field">
               <label htmlFor="acc-dim">Cohort dimension</label>
-              <select id="acc-dim" value={d} onChange={(e) => setDim(e.target.value)}>{dims.map((x) => <option key={x} value={x}>{x}</option>)}</select>
+              <select id="acc-dim" value={d} onChange={(e) => setDim(e.target.value)}>{dims.map((x) => <option key={x} value={x}>{statLabel(x)}</option>)}</select>
             </div>
-            <BarChart id="acc-chart" title={`MAE by ${d}`} description={`Model mean absolute error for each ${d} cohort`} categoryLabel={d ?? 'Cohort'} valueLabel="Model MAE" data={cohorts.map((c) => ({ label: c.cohort, value: c.model.mae }))} />
-            <div className="table-wrap" tabIndex={0} role="region" aria-label={`Scrollable table: ${`Cohorts by ${d}`}`}>
+            <BarChart id="acc-chart" title={`Average miss by ${name}`} description={`Model mean absolute error for each ${name} group`} categoryLabel={name} valueLabel="Average miss" data={cohorts.map((c) => ({ label: c.cohort, value: c.model.mae }))} />
+            <div className="table-wrap" tabIndex={0} role="region" aria-label={`Scrollable table: ${`Cohorts by ${name}`}`}>
               <table>
-                <caption>Accuracy by {d}</caption>
+                <caption>Accuracy by {name}</caption>
                 <thead><tr><th scope="col">Cohort</th><th scope="col" className="num">n</th><th scope="col" className="num">Model MAE</th><th scope="col" className="num">Baseline MAE</th><th scope="col" className="num">Bias</th><th scope="col">Sample</th></tr></thead>
                 <tbody>{cohorts.map((c) => <tr key={c.cohort}><th scope="row">{c.cohort}</th><td className="num">{c.model.n}</td><td className="num">{fmt(c.model.mae, 'num')}</td><td className="num">{c.baseline ? fmt(c.baseline.mae, 'num') : <span className="missing">none</span>}</td><td className="num">{fmt(c.model.bias, 'num')}</td><td>{c.sufficient ? 'Sufficient' : 'Too small to judge'}</td></tr>)}</tbody>
               </table>
@@ -98,7 +108,7 @@ function Report({ r, dim, setDim, releaseId, base }: { r: AccuracyReport; dim: s
           </>
         ) : <p className="muted">No cohort breakdown.</p>}
       </section>
-      {r.notes.length ? <ul>{r.notes.map((n) => <li key={n}>{n}</li>)}</ul> : null}
+      {r.notes.length ? <ul>{r.notes.map((n) => <li key={n}>{plainNote(n)}</li>)}</ul> : null}
       {r.rows_resource && isSafeResourcePath(r.rows_resource) ? <p><a className="button secondary" href={withBase(base, `data/${releaseId}/${r.rows_resource}`)}>Download the scored rows behind these numbers (CSV, all rows)</a></p> : null}
     </div>
   );

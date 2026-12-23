@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seasonReview, statusLabel, teamScoreText, resultLine, reasonText, isReplay, stageText, matchTitle } from '../../src/lib/matches';
+import { seasonReview, statusLabel, teamScoreText, resultLine, reasonText, isReplay, stageText, matchTitle, plainNote } from '../../src/lib/matches';
 import type { MatchSummary } from '../../src/lib/contracts';
 
 const team = (club_id: string, goals: number | null, behinds: number | null) => ({ club_id, name: club_id, goals, behinds, score: goals === null || behinds === null ? null : goals * 6 + behinds });
@@ -59,5 +59,13 @@ describe('seasonReview', () => {
     const r1 = m({ match_id: 'r1' });
     expect(seasonReview([r1], [])).toEqual({ kind: 'latest', match: r1 });
     expect(seasonReview([], [])).toBeNull();
+  });
+});
+
+describe('release notes in plain words', () => {
+  it('replaces machine reasons with their explanation', () => {
+    expect(plainNote('No current forecast: unavailable (no_valid_future_fixture).')).toBe('No current forecast: no future matches are scheduled yet.');
+    expect(plainNote('legacy_unknown archive: imported legacy forecast CSVs')).toBe('Legacy archive: imported legacy forecast CSVs');
+    expect(plainNote('Imported from legacy CSV files.')).toBe('Imported from legacy CSV files.');
   });
 });

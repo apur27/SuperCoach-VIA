@@ -2,7 +2,8 @@
 import AppLayout from '../../layouts/AppLayout.astro';
 import { hasResource, readResource } from '../../lib/release-server';
 import { encodeId, withBase } from '../../lib/ids';
-import { formatStat } from '../../lib/format';
+import { formatDateOnly, formatStat } from '../../lib/format';
+import { signed } from '../../lib/compare-games';
 const base = import.meta.env.BASE_URL;
 const lab = hasResource('lab/index.json') ? readResource('season_lab', 'lab/index.json') : null;
 const ok = lab !== null && lab.status === 'available';
@@ -12,6 +13,7 @@ const PLAYER_ROWS = 25;
 const ranked = ok ? lab.players.filter((p) => !p.small_sample) : [];
 const rising = ranked.filter((p) => p.recent_rise);
 const small = ok ? lab.players.filter((p) => p.small_sample).length : 0;
+const clubNames = new Map(ok ? lab.clubs.map((c) => [c.club_id, c.name]) : []);
 const playerLink = (id: string | null) => (id ? withBase(base, `player/?id=${encodeId(id)}`) : null);
 const clubLink = (id: string | null) => (id ? withBase(base, `team/?id=${id}`) : null);
 ---
@@ -24,7 +26,7 @@ const clubLink = (id: string | null) => (id ? withBase(base, `team/?id=${id}`) :
     </div>
   ) : (
     <>
-      <p class="lede">From results recorded before <strong>{lab.cutoff}</strong> (data through {lab.data_through ?? 'not recorded'}). Season {lab.season}.</p>
+      <p class="lede">From results recorded before <strong>{formatDateOnly(lab.cutoff)}</strong> (data through {formatDateOnly(lab.data_through)}). Season {lab.season}.</p>
       <div class="banner banner-stale" data-testid="lab-audit"><p>{lab.audit_scope}</p></div>
       <section class="home-section" aria-labelledby="outlook-h">
         <h2 id="outlook-h">Premiership outlook</h2>
@@ -35,7 +37,8 @@ const clubLink = (id: string | null) => (id ? withBase(base, `team/?id=${id}`) :
         ) : lab.outlook_status === 'hypothetical_replay' ? (
           <p data-testid="lab-replay"><strong>Hypothetical replay.</strong> These odds replay a finished season for comparison; they are not the recorded result.</p>
         ) : null}
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table: Season Lab ladder">
+        <p class="scroll-hint" id="lab-ladder-hint">Scroll sideways for more columns</p>
+        <div aria-describedby="lab-ladder-hint" class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table: Season Lab ladder">
           <table>
             <caption>Ladder from recorded results{odds ? ' with simulated odds' : ''}</caption>
             <thead><tr><th scope="col" class="num">#</th><th scope="col" class="row-identity">Club</th><th scope="col" class="num">P</th><th scope="col" class="num">W</th><th scope="col" class="num">L</th><th scope="col" class="num">D</th><th scope="col" class="num">Pts</th><th scope="col" class="num">%</th>{odds && <><th scope="col" class="num">Finals</th><th scope="col" class="num">Flag</th></>}</tr></thead>
@@ -68,29 +71,33 @@ const clubLink = (id: string | null) => (id ? withBase(base, `team/?id=${id}`) :
         <h2 id="form-lab-h">Player form (Lab points)</h2>
         {lab.players_status !== 'available' ? <p class="muted">Player form is not available: {lab.players_reason ?? 'no player data'}.</p> : <>
           <p class="muted">Unit: <strong>Lab points</strong>, a fantasy-style formula from recorded stats. Not disposals and not SuperCoach scores. Window: {lab.players_window ?? 'not recorded'}. Players with fewer than five games ({small}) are kept on their player pages with a small-sample warning.</p>
-          <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table: Lab points form">
+          <p class="scroll-hint" id="lab-form-hint">Scroll sideways for more columns</p>
+          <div aria-describedby="lab-form-hint" class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table: Lab points form">
             <table>
               <caption>Highest recent Lab points (top {Math.min(PLAYER_ROWS, ranked.length)} of {ranked.length})</caption>
-              <thead><tr><th scope="col" class="row-identity">Player</th><th scope="col" class="num">Games</th><th scope="col" class="num">Recent (Lab points)</th><th scope="col" class="num">Season (Lab points)</th><th scope="col">Last game</th><th scope="col">Recent rise</th></tr></thead>
+              <thead><tr><th scope="col" class="row-identity">Player</th><th scope="col" class="num">Recent</th><th scope="col" class="num">Season</th><th scope="col" class="num">Change</th><th scope="col" class="num">Games</th><th scope="col">Last game</th></tr></thead>
               <tbody>
                 {ranked.slice(0, PLAYER_ROWS).map((p) => (
                   <tr>
-                    <th scope="row" class="row-identity">{playerLink(p.player_id) ? <a href={playerLink(p.player_id)}>{p.name}</a> : p.name}</th>
-                    <td class="num">{p.games}</td>
+                    <th scope="row" class="row-identity">{playerLink(p.player_id) ? <a href={playerLink(p.player_id)}>{p.name}</a> : p.name}<span class="muted cell-note">{clubNames.get(p.club_id) ?? p.club_id}</span></th>
                     <td class="num">{p.recent_lab_points === null ? <span class="missing">not recorded</span> : formatStat(p.recent_lab_points, 1)}</td>
                     <td class="num">{p.season_lab_points === null ? <span class="missing">not recorded</span> : formatStat(p.season_lab_points, 1)}</td>
-                    <td>{p.last_date ?? <span class="missing">not recorded</span>}</td>
-                    <td>{p.recent_rise ? 'Yes' : ''}</td>
+                    <td class="num">{p.recent_lab_points === null || p.season_lab_points === null ? <span class="missing">not recorded</span> : <>{signed(Math.round((p.recent_lab_points - p.season_lab_points) * 10) / 10)}{p.recent_rise && <span class="badge badge-ok">Rise</span>}</>}</td>
+                    <td class="num">{p.games}</td>
+                    <td>{formatDateOnly(p.last_date)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p class="muted">Recent rise: {rising.length} players whose recent Lab points are well above their season average. It describes past games only; it does not predict the next game.</p>
+          <p class="muted">The Rise tag marks {rising.length} players whose recent Lab points are well above their season average. It describes past games only; it does not predict the next game.</p>
         </>}
       </section>
       <section class="home-section" aria-labelledby="prov-h">
         <h2 id="prov-h">Inputs and limits</h2>
+        <ul>{lab.limitations.map((l) => <li>{l}</li>)}</ul>
+        <details class="provenance">
+        <summary>Snapshot, model and fixture</summary>
         <dl class="grid profile-facts">
           <div><dt class="muted">Snapshot</dt><dd><code>{lab.input_snapshot_id}</code></dd></div>
           <div><dt class="muted">Model</dt><dd>{lab.model_version}</dd></div>
@@ -98,7 +105,7 @@ const clubLink = (id: string | null) => (id ? withBase(base, `team/?id=${id}`) :
           <div><dt class="muted">Finals rule</dt><dd>{lab.finals_format ?? 'not supported'}</dd></div>
         </dl>
         {lab.fixture_issues.length > 0 && <ul>{lab.fixture_issues.map((i) => <li>{i}</li>)}</ul>}
-        <ul>{lab.limitations.map((l) => <li>{l}</li>)}</ul>
+        </details>
       </section>
     </>
   )}

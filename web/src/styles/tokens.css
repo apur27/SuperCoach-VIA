@@ -2,22 +2,22 @@
    choice) or prefers-color-scheme when no explicit light choice is stored.
    Contrast of these exact values is asserted in tests/unit/contrast.test.ts. */
 :root {
-  /* Footy-paper editorial palette: warm newsprint, ink, Sherrin red, oval green. */
-  --bg: #f3efe6;
-  --surface: #fffdf8;
-  --surface-2: #ebe5d7;
-  --text: #16181d;
-  --text-muted: #565047;
-  --border: #d8d0bf;
+  /* Match programme: navy ink, ivory paper and vermilion. */
+  --bg: #fcfaf4;
+  --surface: #fffefa;
+  --surface-2: #eeeade;
+  --text: #10263b;
+  --text-muted: #52606a;
+  --border: #d9d8ce;
   --border-strong: #776f61;
-  --link: #0d5a3a;
-  --accent: #b3121b;
+  --link: #125762;
+  --accent: #bb351d;
   --accent-text: #ffffff;
-  --header-bg: #121418;
+  --header-bg: #10263b;
   --header-text: #ffffff;
-  --nav-bg: #1c1f25;
-  --nav-text: #f3efe6;
-  --focus: #b35c00;
+  --nav-bg: #10263b;
+  --nav-text: #fcfaf4;
+  --focus: #bd640a;
   --stale-bg: #fff3d6;
   --stale-text: #6b4000;
   --stale-border: #b37400;
@@ -27,12 +27,14 @@
   --ok-text: #135c3a;
   --demo-bg: #ece6f7;
   --demo-text: #3d2a80;
-  --chart-1: #0d5a3a;
-  --chart-2: #b3121b;
+  --chart-1: #125762;
+  --chart-2: #bb351d;
+  --chart-3: #1f5fa8;
+  --chart-4: #8a4b00;
   --chart-grid: #ddd5c4;
-  --rule: #16181d;
-  --stripe: #b3121b;
-  --zebra: #f8f4ec;
+  --rule: #10263b;
+  --stripe: #bb351d;
+  --zebra: #f7f5ee;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -62,9 +64,11 @@
   --demo-text: #d9ceff;
   --chart-1: #7fd6a8;
   --chart-2: #ff8a8f;
+  --chart-3: #8ab8f0;
+  --chart-4: #f0b35c;
   --chart-grid: #2b3037;
   --rule: #efeae0;
-  --stripe: #e2343c;
+  --stripe: #ff8558;
   --zebra: #13161a;
   color-scheme: dark;
 }
@@ -96,9 +100,11 @@
     --demo-text: #d9ceff;
     --chart-1: #7fd6a8;
     --chart-2: #ff8a8f;
+    --chart-3: #8ab8f0;
+    --chart-4: #f0b35c;
     --chart-grid: #2b3037;
     --rule: #efeae0;
-    --stripe: #e2343c;
+    --stripe: #ff8558;
     --zebra: #13161a;
     color-scheme: dark;
   }
@@ -115,7 +121,7 @@
   --space-4: 1rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
-  --max: 72rem;
+  --max: 76rem;
   --target: 24px;
   --target-primary: 44px;
 }

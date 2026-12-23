@@ -41,6 +41,14 @@ export function searchPlayers(list: readonly PlayerIndexEntry[], query: string, 
   return hits.map((e, i) => ({ e, i, s: score(e) })).sort((a, b) => a.s - b.s || a.i - b.i).map((x) => x.e);
 }
 
+/** Suggestions while typing: current players first, then the most recent and most experienced. */
+export function suggestPlayers(list: readonly PlayerIndexEntry[], query: string, limit: number): PlayerIndexEntry[] {
+  if (normalizeText(query).length < 2) return [];
+  return searchPlayers(list, query)
+    .sort((a, b) => Number(b.active) - Number(a.active) || (b.last_season ?? 0) - (a.last_season ?? 0) || b.games - a.games)
+    .slice(0, limit);
+}
+
 export function eraLabel(e: Pick<PlayerIndexEntry, 'first_season' | 'last_season'>): string {
   if (e.first_season === null && e.last_season === null) return 'seasons unknown';
   if (e.first_season === e.last_season) return String(e.first_season);

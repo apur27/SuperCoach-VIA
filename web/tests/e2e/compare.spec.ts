@@ -20,7 +20,7 @@ test.describe('compare', () => {
   test('rejects invalid ids and caps at four', async ({ page }) => {
     await page.goto('compare/?players=k.bGVnYWN5OmRlbW9fcGxheWVyX2Ex,..%2Fx,k.bGVnYWN5OmRlbW9fcGxheWVyX2Ix,k.bGVnYWN5OmRlbW9fZmlsbGVyXzAx,k.bGVnYWN5OmRlbW9fZmlsbGVyXzAy,k.bGVnYWN5OmRlbW9fZmlsbGVyXzAz');
     await expect(page.getByTestId('compare-warnings')).toContainText(/ignored/i);
-    await expect(page.getByRole('table', { name: /career comparison/i }).locator('thead th[scope="col"]')).toHaveCount(5);
+    await expect(page.getByRole('table', { name: /2026 season comparison/i }).locator('thead th[scope="col"]')).toHaveCount(5);
   });
 
   test('add and remove players updates the URL', async ({ page }) => {

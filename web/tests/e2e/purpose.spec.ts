@@ -28,14 +28,15 @@ for (const width of [320, 390, 768, 1440]) {
       const reviewBox = await page.getByTestId('season-review').boundingBox();
       const resultsBox = await page.getByRole('heading', { name: 'Recent results', exact: true }).boundingBox();
       const storyBox = await story.boundingBox();
-      expect(searchBox!.y).toBeLessThan(reviewBox!.y);
+      // Side by side on a wide screen, stacked on a narrow one: search always comes first.
+      expect(width >= 1024 ? searchBox!.x < reviewBox!.x : searchBox!.y < reviewBox!.y).toBe(true);
       expect(reviewBox!.y).toBeLessThan(resultsBox!.y);
       expect(resultsBox!.y).toBeLessThan(storyBox!.y);
       if (width <= 390) {
         expect(searchBox!.y).toBeLessThan(900);
         expect(reviewBox!.y).toBeLessThan(900); // football in the first screen (was 2,735 px down)
       }
-      await expect(page.getByTestId('warnings')).toBeVisible(); // data warnings stay above the fold content
+      await expect(page.getByTestId('warnings')).toBeVisible(); // data notes stay above the statistics
       expect(await noHorizontalOverflow(page)).toBe(true);
       await expect(story.locator('details')).not.toHaveAttribute('open', '');
       const link = page.getByRole('link', { name: heading, exact: true });

@@ -53,6 +53,14 @@ export function reasonText(reason: string | null | undefined): string {
   return REASONS[reason] ?? reason;
 }
 
+/** Release notes carry machine reasons. Readers get the meaning; the wording is otherwise unchanged. */
+export function plainNote(note: string): string {
+  return note
+    .replace(/unavailable \(no_valid_future_fixture\)/, 'no future matches are scheduled yet')
+    .replace(/^legacy_unknown\b/, 'Legacy')
+    .replace(/\blegacy_unknown\b/g, 'legacy');
+}
+
 export type SeasonReview =
   | { kind: 'complete'; match: MatchSummary; winner: string; loser: string }
   | { kind: 'latest'; match: MatchSummary };

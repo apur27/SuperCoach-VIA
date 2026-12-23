@@ -98,7 +98,7 @@ test.describe('revalidation and partial views', () => {
   test('compare: one unavailable player is reported while the others still render (partial)', async ({ page }) => {
     await page.route('**/data/*/players/k.bGVnYWN5OmRlbW9fcGxheWVyX2Ix.json', (route) => route.fulfill({ status: 503, body: 'down' }));
     await page.goto('compare/?players=k.bGVnYWN5OmRlbW9fcGxheWVyX2Ex,k.bGVnYWN5OmRlbW9fcGxheWVyX2Ix,k.bGVnYWN5Om5vYm9keV9oZXJl');
-    await expect(page.getByRole('table', { name: /career comparison/i })).toContainText('Demo Player A1');
+    await expect(page.getByRole('table', { name: /2026 season comparison/i })).toContainText('Demo Player A1');
     await expect(page.getByText(/demo_player_b1: could not load/)).toBeVisible();
     await expect(page.getByText(/nobody_here: not in this release/)).toBeVisible();
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeText, matchesQuery, searchPlayers, disambiguate, passesFilters } from '../../src/lib/search';
+import { normalizeText, matchesQuery, searchPlayers, disambiguate, passesFilters, suggestPlayers } from '../../src/lib/search';
 import type { PlayerIndexEntry } from '../../src/lib/contracts';
 
 const entry = (o: Partial<PlayerIndexEntry>): PlayerIndexEntry => ({
@@ -39,5 +39,17 @@ describe('search', () => {
     expect(labels.get('p1')).toBe('Demo Club A, 2020–2026');
     expect(labels.get('p2')).toBe('Demo Club Old, 1990–1994');
     expect(labels.get('p3')).toBeUndefined();
+  });
+});
+
+describe('quick suggestions', () => {
+  const p = (name: string, active: boolean, last: number, games: number) => ({ id: name, key: `k.${name}`, name, clubs: ['Collingwood'], active, first_season: 1979, last_season: last, games, search: name.toLowerCase(), seasons: [last] }) as unknown as PlayerIndexEntry;
+  const list = [p('Josh Daicos', true, 2026, 175), p('Nick Daicos', true, 2026, 118), p('Peter Daicos', false, 1993, 250), p('Daicos Example', false, 1950, 2)];
+  it('offers current players first, then the most experienced', () => {
+    expect(suggestPlayers(list, 'daicos', 3).map((x) => x.name)).toEqual(['Josh Daicos', 'Nick Daicos', 'Peter Daicos']);
+  });
+  it('waits for two letters', () => {
+    expect(suggestPlayers(list, 'd', 3)).toEqual([]);
+    expect(suggestPlayers(list, '  ', 3)).toEqual([]);
   });
 });

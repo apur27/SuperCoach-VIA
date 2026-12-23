@@ -35,6 +35,16 @@ export function formatDateOnly(date: string | null | undefined): string {
   return new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(d);
 }
 
+/** A kick-off at the ground ("YYYY-MM-DD HH:MM"), without any timezone conversion. */
+export function formatLocalStart(local: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(local);
+  if (!m) return local;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  const day = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', timeZone: 'UTC' }).format(d);
+  const hour = Number(m[4]);
+  return `${day} ${formatDateOnly(local.slice(0, 10))}, ${hour % 12 || 12}:${m[5]} ${hour < 12 ? 'am' : 'pm'}`;
+}
+
 export function formatNumber(n: number, digits = 0): string {
   return new Intl.NumberFormat(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
 }

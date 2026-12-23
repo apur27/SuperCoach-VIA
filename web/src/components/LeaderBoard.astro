@@ -1,0 +1,23 @@
+---
+import type { BoardRow } from '../lib/form';
+import { Bar } from '../islands/common/Bar';
+import { encodeId, withBase } from '../lib/ids';
+import { formatStat } from '../lib/format';
+import { statLabel } from '../lib/stat-label';
+interface Props { stat: string; rows: BoardRow[] }
+const { stat, rows } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const top = rows[0]?.mean ?? 1;
+---
+<table class="board">
+  <caption class="visually-hidden">{statLabel(stat)}</caption>
+  <thead><tr><th scope="col">Player</th><th scope="col">Average per game</th></tr></thead>
+  <tbody>
+    {rows.map((r, i) => (
+      <tr>
+        <th scope="row"><span class="rank">{i + 1}</span><a href={withBase(base, `player/?id=${encodeURIComponent(encodeId(r.id))}${stat === 'disposals' ? '' : `&stat=${stat}`}`)}>{r.name}</a><span class="muted">{r.club}, {r.games} games</span></th>
+        <td class="num"><Bar share={top ? r.mean / top : 0} />{formatStat(r.mean, 1)}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>

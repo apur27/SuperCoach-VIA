@@ -3,8 +3,10 @@ import AppLayout from '../../layouts/AppLayout.astro';
 import ForecastStatus from '../../components/ForecastStatus.astro';
 import Instant from '../../components/Instant.astro';
 import PredictionsExplorer from '../../islands/PredictionsExplorer';
-import { manifest, readResource, hasResource } from '../../lib/release-server';
+import LeaderBoard from '../../components/LeaderBoard.astro';
+import { manifest, readResource, hasResource, seasonPlayers } from '../../lib/release-server';
 import { withBase } from '../../lib/ids';
+import { seasonBoard } from '../../lib/form';
 import { findDownload } from '../../lib/downloads';
 import { stageText } from '../../lib/matches';
 const base = import.meta.env.BASE_URL;
@@ -13,6 +15,8 @@ const idx = readResource('prediction_index', 'predictions/index.json');
 const current = idx.current && hasResource(idx.current) ? readResource('prediction_set', idx.current) : null;
 const dls = readResource('downloads', 'downloads.json');
 const dl = findDownload(dls, 'predictions_csv') ?? findDownload(dls, 'players_csv', 'csv');
+// Off-season: no set to explore, so show last results instead of an empty table.
+const board = idx.sets.length === 0 ? seasonBoard(seasonPlayers(), rel.season, 'disposals', 10) : null;
 const downloadHref = dl ? withBase(base, `data/${rel.release_id}/${dl.path}`) : withBase(base, 'downloads/');
 ---
 <AppLayout title="Predictions" description="Disposal forecasts for upcoming fixtures, with filters, intervals and selection status." current="predictions">
@@ -29,11 +33,20 @@ const downloadHref = dl ? withBase(base, `data/${rel.release_id}/${dl.path}`) : 
           <p>Forecast cutoff <Instant iso={current.forecast_cutoff} />. Model: {current.model?.name ?? 'not recorded'}. {current.interval.available ? 'Prediction intervals are shown.' : `No intervals: ${current.interval.reason ?? 'unavailable'}.`}</p>
         </details>
       </>
-    ) : <p>No current prediction set is published in this release.</p>}
+    ) : null}
     {idx.sets.length > 0 && <p class="muted">Sets in this release: {idx.sets.map((s) => `${stageText(s.stage_label)} ${s.season} (${s.status})`).join('; ')}.</p>}
   </section>
-  <section aria-labelledby="table-h">
-    <h2 id="table-h">Explore predictions</h2>
-    <PredictionsExplorer client:load downloadHref={downloadHref} />
-  </section>
+  {board ? (
+    <section aria-labelledby="until-h">
+      <h2 id="until-h">Until the next fixture: {rel.season} averages</h2>
+      <p>These are results, not predictions. Players need at least {board.minGames} games.</p>
+      <div class="boards">{board.rows.length > 0 && <LeaderBoard stat="disposals" rows={board.rows} />}</div>
+      <p class="cluster"><a class="button" href={withBase(base, 'compare/')}>Compare players</a><a class="button secondary" href={withBase(base, 'accuracy/')}>See how accurate past forecasts were</a></p>
+    </section>
+  ) : (
+    <section aria-labelledby="table-h">
+      <h2 id="table-h">Explore predictions</h2>
+      <PredictionsExplorer client:load downloadHref={downloadHref} />
+    </section>
+  )}
 </AppLayout>

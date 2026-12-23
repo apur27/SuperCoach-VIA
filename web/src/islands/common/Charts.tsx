@@ -1,7 +1,7 @@
 /** Small accessible SVG charts with table equivalents. No inline styles (CSP). */
 import { formatStat } from '../../lib/format';
 
-export interface Point { x: string; y: number | null }
+export interface Point { x: string; y: number | null; note?: string }
 export interface Series { name: string; points: Point[] }
 
 const W = 640;
@@ -14,8 +14,22 @@ function niceMax(v: number): number {
   return Math.ceil(v / mag) * mag;
 }
 
-function DataTable({ title, xLabel, series }: { title: string; xLabel: string; series: Series[] }) {
+/** Every x once. Years sort in time order: players' careers start in different seasons. */
+function axis(series: Series[]): string[] {
   const xs = [...new Set(series.flatMap((s) => s.points.map((p) => p.x)))];
+  return xs.every((x) => /^\d{4}$/.test(x)) ? xs.sort((a, b) => Number(a) - Number(b)) : xs;
+}
+const STYLES = ['solid line, round markers', 'dashed line, square markers', 'dotted line, diamond markers', 'dash-dot line, hollow round markers'];
+
+function Marker({ kind, x, y, title }: { kind: number; x: number; y: number; title: string }) {
+  const className = `point-${kind + 1}`;
+  if (kind === 1) return <rect x={x - 4} y={y - 4} width={8} height={8} className={className}><title>{title}</title></rect>;
+  if (kind === 2) return <path d={`M${x},${y - 5.5}L${x + 5.5},${y}L${x},${y + 5.5}L${x - 5.5},${y}Z`} className={className}><title>{title}</title></path>;
+  return <circle cx={x} cy={y} r={4.5} className={className}><title>{title}</title></circle>;
+}
+
+function DataTable({ title, xLabel, series }: { title: string; xLabel: string; series: Series[] }) {
+  const xs = axis(series);
   return (
     <details className="data-table">
       <summary>Data table: {title}</summary>
@@ -45,8 +59,8 @@ function DataTable({ title, xLabel, series }: { title: string; xLabel: string; s
   );
 }
 
-export function LineChart({ id, title, description, xLabel, yLabel, series }: { id: string; title: string; description: string; xLabel: string; yLabel: string; series: Series[] }) {
-  const xs = [...new Set(series.flatMap((s) => s.points.map((p) => p.x)))];
+export function LineChart({ id, title, description, xLabel, yLabel, series, reference }: { id: string; title: string; description: string; xLabel: string; yLabel: string; series: Series[]; reference?: { label: string; value: number } | undefined }) {
+  const xs = axis(series);
   const values = series.flatMap((s) => s.points.map((p) => p.y)).filter((v): v is number => v !== null);
   if (values.length === 0) {
     return (
@@ -74,12 +88,14 @@ export function LineChart({ id, title, description, xLabel, yLabel, series }: { 
             <text x={PAD.l - 6} y={yPos(t) + 4} textAnchor="end">{formatStat(t, t % 1 ? 1 : 0)}</text>
           </g>
         ))}
+        {reference ? (
+          <line className="reference-line" x1={PAD.l} x2={W - PAD.r} y1={yPos(reference.value)} y2={yPos(reference.value)} />
+        ) : null}
         <line className="axis" x1={PAD.l} x2={W - PAD.r} y1={PAD.t + ih} y2={PAD.t + ih} />
         {xs.map((x, i) => (i % stride === 0 ? <text key={x} x={xPos(i)} y={H - PAD.b + 16} textAnchor="middle">{x}</text> : null))}
         <text x={PAD.l + iw / 2} y={H - 4} textAnchor="middle">{xLabel}</text>
         <text x={12} y={PAD.t + ih / 2} textAnchor="middle" transform={`rotate(-90 12 ${PAD.t + ih / 2})`}>{yLabel}</text>
         {series.map((s, si) => {
-          const cls = si === 0 ? '1' : '2';
           const segments: string[] = [];
           let current: string[] = [];
           xs.forEach((x, i) => {
@@ -92,13 +108,11 @@ export function LineChart({ id, title, description, xLabel, yLabel, series }: { 
           if (current.length) segments.push(current.join(' '));
           return (
             <g key={s.name}>
-              {segments.map((d) => <path key={d} d={d} className={`series-${cls}`} />)}
+              {segments.map((d) => <path key={d} d={d} className={`series-${si + 1}`} />)}
               {xs.map((x, i) => {
-                const y = s.points.find((p) => p.x === x)?.y ?? null;
-                if (y === null) return null;
-                return si === 0
-                  ? <circle key={x} cx={xPos(i)} cy={yPos(y)} r={4} className="point-1" />
-                  : <rect key={x} x={xPos(i) - 4} y={yPos(y) - 4} width={8} height={8} className="point-2" />;
+                const p = s.points.find((q) => q.x === x);
+                if (!p || p.y === null) return null;
+                return <Marker key={x} kind={si} x={xPos(i)} y={yPos(p.y)} title={`${p.note ?? (series.length > 1 ? `${s.name}, ${x}` : x)}: ${formatStat(p.y, p.y % 1 ? 1 : 0)}`} />;
               })}
             </g>
           );
@@ -107,8 +121,9 @@ export function LineChart({ id, title, description, xLabel, yLabel, series }: { 
       <figcaption>
         <strong>{title}</strong>
         {series.length > 1 ? (
-          <span> — Legend: {series.map((s, i) => `${s.name} (${i === 0 ? 'solid line, round markers' : 'dashed line, square markers'})`).join('; ')}</span>
+          <span> — Legend: {series.map((s, i) => `${s.name} (${STYLES[i]})`).join('; ')}</span>
         ) : null}
+        {reference ? <span className="muted"> {reference.label} {formatStat(reference.value, reference.value % 1 ? 1 : 0)} (broken line)</span> : null}
       </figcaption>
       <DataTable title={title} xLabel={xLabel} series={series} />
     </figure>

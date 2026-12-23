@@ -46,7 +46,8 @@ test('homepage explains the site, offers destinations and keeps highlights compl
   await expect(page.getByTestId('warnings')).toBeVisible();
   await expect(page.getByTestId('forecast-status')).toBeVisible();
   await expect(page.getByTestId('upcoming')).toBeVisible();
-  const preview = page.getByRole('table', { name: 'Season leaders preview', exact: true });
+  const preview = page.getByTestId('boards').getByRole('table', { name: 'Disposals', exact: true });
+  await expect(preview).toBeVisible();
   expect(await preview.locator('tbody tr').count()).toBeLessThanOrEqual(5);
   const all = page.getByRole('table', { name: 'All season leaders', exact: true });
   await expect(all).toBeHidden();
@@ -58,7 +59,7 @@ test('homepage explains the site, offers destinations and keeps highlights compl
   await expect(all.locator('tbody tr')).toHaveCount(expected);
   await expect(page.getByText(/DEMO excerpt/)).toHaveCount(0);
   await expect(page.locator('main').getByRole('link', { name: 'All articles', exact: true })).toBeVisible();
-  await search.getByRole('searchbox').fill('Demo Player A1');
+  await search.getByRole('combobox').fill('Demo Player A1');
   await search.getByRole('button', { name: 'Search players' }).click();
   await expect(page).toHaveURL(/players\/\?q=Demo\+Player\+A1/);
   await page.getByRole('option', { name: /^Demo Player A1 / }).click();
@@ -93,7 +94,7 @@ for (const width of [320, 390]) {
         await expect.poll(() => region.evaluate((el) => el.scrollLeft)).toBeLessThan(farRight);
         expect(await noHorizontalOverflow(page)).toBe(true);
       };
-      await checkRegion(page.getByTestId('recent'), 'Match');
+      await checkRegion(page.getByRole('region', { name: 'Scrollable table: Forecast highlights', exact: true }), 'Player');
       await page.goto('history/');
       const history = page.getByRole('region', { name: 'Scrollable table: DEMO career disposals', exact: true });
       await expect(history.getByRole('columnheader', { name: /^Games with data/ })).toBeVisible();
