@@ -125,6 +125,22 @@ uv run python -m pytest tests/scvia/unit/test_seasonlab_*.py tests/scvia/unit/te
 uv run ruff check && uv run mypy
 ```
 
+## Colab notebook
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/apur27/SuperCoach-VIA/blob/main/notebooks/season_lab_colab.ipynb)
+
+`notebooks/season_lab_colab.ipynb` is for collaboration, not for CI. It clones the public
+repository, runs `pip install -e .` (core dependencies only), `scvia import-legacy` and
+Season Lab `run` for one season. It shows the ladder, the finals and premiership odds, the
+team ratings, and the limits and data-audit text, as tables and charts.
+
+- Settings (form fields): `SEASON`, `CUTOFF` (blank = all results), `SIMS` and `BRANCH`.
+- It uses the GPU (CuPy) when the runtime has one, and the CPU when it does not.
+- It uses no secrets and does not write to Google Drive. Outputs stay in `/content`.
+- Save the notebook without outputs (Edit → Clear all outputs).
+  `tests/scvia/unit/test_colab_notebook.py` fails on saved outputs and on a command or option
+  that the CLI does not have.
+
 ## Self-hosted runner on Abhi's PC
 
 The `summarise` job runs on a runner with the labels `self-hosted` and `abipur`.

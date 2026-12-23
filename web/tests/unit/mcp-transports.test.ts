@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createHttpHandler } from '../../mcp/http.mjs';
-import { fileReader, originReader } from '../../mcp/readers.mjs';
+import { fileReader, originReader, siteReader } from '../../mcp/readers.mjs';
 
 const ROOT = resolve(__dirname, '../fixtures/demo-release');
 const STDIO = resolve(__dirname, '../../mcp/stdio.mjs');
@@ -71,6 +71,54 @@ describe('readers', () => {
     expect(seen[0]).toBe('https://example.test/data/R1/players/index.json');
     await expect(read('missing.json')).rejects.toThrow();
     await expect(read('../x.json')).rejects.toThrow();
+  });
+});
+
+describe('siteReader follows the release the live site serves', () => {
+  const site = () => {
+    const state = { id: 'R1', html: null as string | null, status: 200, seen: [] as string[], clock: 0 };
+    const fake = async (u: string) => {
+      state.seen.push(u);
+      return u.endsWith('/')
+        ? new Response(state.html ?? `<html><head><meta name="scvia-release" content="${state.id}"></head></html>`, { status: state.status })
+        : new Response('{"ok":true}');
+    };
+    const read = siteReader('https://example.test/SuperCoach-VIA/', fake as unknown as typeof fetch, () => state.clock);
+    return { state, read };
+  };
+
+  it('reads the release ID from the home page once, then reads that release', async () => {
+    const { state, read } = site();
+    expect(await read('teams/index.json')).toEqual({ ok: true });
+    await read('players/index.json');
+    expect(state.seen).toEqual([
+      'https://example.test/SuperCoach-VIA/',
+      'https://example.test/SuperCoach-VIA/data/R1/teams/index.json',
+      'https://example.test/SuperCoach-VIA/data/R1/players/index.json',
+    ]);
+  });
+
+  it('moves to a new release after five minutes, with no redeploy', async () => {
+    const { state, read } = site();
+    await read('teams/index.json');
+    state.id = 'R2';
+    state.clock = 5 * 60_000 - 1;
+    await read('teams/index.json');
+    expect(state.seen.at(-1)).toContain('/data/R1/');
+    state.clock = 5 * 60_000;
+    await read('teams/index.json');
+    expect(state.seen.at(-1)).toContain('/data/R2/');
+  });
+
+  it('fails when the home page is down or names no safe release, and tries again next time', async () => {
+    const { state, read } = site();
+    state.status = 503;
+    await expect(read('teams/index.json')).rejects.toThrow('503');
+    state.status = 200;
+    state.html = '<meta name="scvia-release" content="../../x">';
+    await expect(read('teams/index.json')).rejects.toThrow('release');
+    state.html = null;
+    expect(await read('teams/index.json')).toEqual({ ok: true });
   });
 });
 

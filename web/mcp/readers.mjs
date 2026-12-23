@@ -25,3 +25,22 @@ export function originReader(origin, releaseId, fetchImpl = fetch) {
     return r.json();
   };
 }
+
+const RELEASE_META = /<meta name="scvia-release" content="([A-Za-z0-9][A-Za-z0-9_.-]{0,159})"/;
+const RELEASE_TTL_MS = 5 * 60_000;
+
+/** Read the release that a live site serves now. Its home page names the release ID. */
+export function siteReader(origin, fetchImpl = fetch, now = Date.now) {
+  const site = origin.replace(/\/+$/, '');
+  let current = { id: '', until: -Infinity };
+  return async (path) => {
+    if (now() >= current.until) {
+      const r = await fetchImpl(`${site}/`);
+      if (!r.ok) throw new Error(`HTTP ${r.status} for the site home page`);
+      const id = RELEASE_META.exec(await r.text())?.[1];
+      if (!id) throw new Error('the site home page names no release');
+      current = { id, until: now() + RELEASE_TTL_MS };
+    }
+    return originReader(site, current.id, fetchImpl)(path);
+  };
+}

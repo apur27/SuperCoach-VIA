@@ -124,7 +124,7 @@ object on stdout, which includes the recovery command.
 - `scvia publish --release <id> --destination <dir>` is the only public mutation. It refuses
   unvalidated releases and writes a receipt. It is prepared but **not** run by the rewrite.
   The GitHub Pages workflow (`.github/workflows/scvia-pages.yml`) needs an explicit dispatch.
-  For a manual Vercel deploy of a sealed site, see [hosting-vercel.md](hosting-vercel.md).
+  For the MCP endpoint on Vercel, see [hosting-vercel.md](hosting-vercel.md).
 - `scvia rollback --release <previous_id> --destination <dir>` re-activates an earlier
   validated release and writes a new receipt. Snapshots and source evidence are never modified.
 - Retention: all accepted dataset manifests and their fragments are kept, along with the active
