@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatInstant, formatDateOnly, formatStat, formatBytes, formatNumber, formatPercent, zoneLabel } from '../../src/lib/format';
+import { formatInstant, formatDateOnly, formatLocalStart, formatStat, formatBytes, formatNumber, formatPercent, zoneLabel } from '../../src/lib/format';
 
 describe('format', () => {
   it('formats instants in Melbourne with an explicit zone label', () => {
@@ -32,5 +32,15 @@ describe('format', () => {
   it('labels zones', () => {
     expect(zoneLabel('Australia/Melbourne')).toBe('Melbourne time');
     expect(zoneLabel('UTC')).toBe('UTC');
+  });
+});
+
+describe('kick-off times', () => {
+  it('reads like a fixture and does not convert the ground time', () => {
+    expect(formatLocalStart('2026-09-26 14:30')).toBe('Sat 26 Sept 2026, 2:30 pm');
+    expect(formatLocalStart('2026-04-10 00:05')).toBe('Fri 10 Apr 2026, 12:05 am');
+  });
+  it('returns an unexpected value unchanged', () => {
+    expect(formatLocalStart('TBC')).toBe('TBC');
   });
 });

@@ -58,7 +58,7 @@ export default function HistoryExplorer({ index }: { index: HistoryIndex }) {
           const onSort = (column: string, d: SortDir) => update({ sort: column as (typeof SORTS)[number], dir: d });
           return (
             <div className="stack">
-              <p className="muted">Method: {t.method} (version {t.method_version}). {t.coverage_note}</p>
+              <details className="provenance"><summary>Method and coverage</summary><p className="muted">Method: {t.method} (version {t.method_version}). {t.coverage_note}</p></details>
               {t.warning ? <div className="banner banner-stale" data-testid="history-warning"><p><strong>Historical methodology warning.</strong> {t.warning}</p></div> : null}
               <BarChart id="hist-chart" title={`${t.title}: top ${Math.min(10, t.rows.length)} (${t.era})`} description={`${t.rows[0]?.value_label ?? 'value'} by player`} categoryLabel="Player" valueLabel={t.rows[0]?.value_label ?? 'Value'}
                 data={t.rows.slice(0, 10).map((r) => ({ label: r.name, value: r.value }))} />

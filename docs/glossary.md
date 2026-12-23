@@ -4,6 +4,8 @@
 
 A one-stop reference for the AFL, SuperCoach, and data-science vocabulary used throughout this repo. Footy first, data second.
 
+Stat definitions follow the AFL's published glossary: <https://www.afl.com.au/news/144837/stats-glossary-every-stat-explained>.
+
 ---
 
 ## Footy terms
@@ -26,7 +28,7 @@ A physical pinning of an opponent in possession - if they're held long enough th
 > **Data note:** tackles are only recorded in this repo from **1987 onward**. Pre-1987 player files have zeros in the tackle column - they are unrecorded, not zero acts.
 
 ### Clearances
-Winning the ball cleanly out of a stoppage (centre bounce, ball-up, or boundary throw-in). Clearances are the engine room of contested football.
+The first effective disposal that moves the ball out of a stoppage area (centre bounce, ball-up or boundary throw-in), or a free kick that moves the ball out of the stoppage. A clearance is not the same as a **first possession**: the first possession is the first player to gain the ball after the stoppage, and that player may not clear it. More clearances alone do not prove a midfield role; centre-bounce attendances (CBA, below) are not in this repo's per-game data.
 
 > **Data note:** clearances and contested possessions are only recorded from **1998**.
 
@@ -37,7 +39,13 @@ Each time a team moves the ball from the midfield into their forward 50-metre ar
 Picking the ball up under physical pressure, in a contest, or from a hard ball-up. The opposite is an "uncontested" possession - a free mark, a kick-in, an unpressured handball receive.
 
 ### Hit-outs
-A ruck's tap from a stoppage to a teammate. A high hit-out count without clearances often means the ruck is winning the tap but the midfield is losing the follow-up.
+A ruck knocks the ball out of a ruck contest at a stoppage with clear control. The ball can go to a teammate **or to the opposition**: a hit-out counts whichever side wins the ball next. A high hit-out count without clearances often means the ruck is winning the tap but the midfield is losing the follow-up.
+
+### Hit-outs to advantage
+A hit-out that reaches the intended teammate. This repo's per-game data has hit-outs only, not hit-outs to advantage.
+
+### First possession
+The first player to gain possession of the ball after a stoppage. It is a different stat from a clearance (see above). This repo's per-game data does not record it.
 
 > **Data note:** there is a recording-method change in **2017** that lifts the apparent hit-out totals. Treat 2017 as a methodology break, not a sudden league-wide skill jump.
 

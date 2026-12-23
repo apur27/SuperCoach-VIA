@@ -19,7 +19,7 @@ const base = import.meta.env.BASE_URL;
 const rel = manifest();
 const ov = overview();
 if (ov.release_id !== rel.release_id) throw new Error('overview.json belongs to a different release than release.json');
-const demoPrefix = rel.demo ? `${rel.base_label || 'DEMO'} · ` : '';
+const demoPrefix = rel.demo && current !== 'team-sheet' ? `${rel.base_label || 'DEMO'} · ` : '';
 const fullTitle = `${demoPrefix}${title} · SuperCoach VIA`;
 ---
 <!doctype html>
@@ -40,8 +40,33 @@ const fullTitle = `${demoPrefix}${title} · SuperCoach VIA`;
     <script is:inline src={withBase(base, 'theme-init.js')}></script>
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
-      <div class="wrap header-row">
-        <a class="brand" href={withBase(base, '')}>SuperCoach VIA{rel.demo && <span class="badge badge-demo">{rel.base_label || 'DEMO'}</span>}</a>
+      <div class="wrap nav-primary">
+        <a class="brand" href={withBase(base, '')}>
+          <svg width="45" height="38" viewBox="0 0 50 40" aria-hidden="true">
+            <path stroke="currentColor" stroke-width="3" d="M3 17h14M0 23h13M4 29h9"/>
+            <g transform="rotate(-36 30 20)">
+              <ellipse cx="30" cy="20" rx="21" ry="13" fill="currentColor"/>
+              <path stroke="var(--header-bg)" stroke-width="2" d="M10 20Q30 12 50 20M25 13v7m5-7v7m5-7v7"/>
+            </g>
+          </svg>
+          <span>SuperCoach <em>VIA</em></span>
+        </a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-nav-toggle>Menu</button>
+        <nav class="site-nav" id="site-nav" aria-label="Main" data-open="false">
+          <ul class="nav-links">
+            {PRIMARY_NAV.map((item) => (
+              <li><a href={withBase(base, item.href)} aria-current={current === item.key ? 'page' : undefined}>{item.label}</a></li>
+            ))}
+            <li class="more">
+              <button class="more-toggle" type="button" aria-expanded="false" aria-controls="more-list" data-more-toggle>More</button>
+              <ul class="more-list" id="more-list" hidden>
+                {MORE_NAV.map((item) => (
+                  <li><a href={withBase(base, item.href)} aria-current={current === item.key ? 'page' : undefined}>{item.label}</a></li>
+                ))}
+              </ul>
+            </li>
+          </ul>
+        </nav>
         <div class="header-tools">
           <label for="theme-select">Theme</label>
           <select id="theme-select" data-theme-select>
@@ -56,31 +81,17 @@ const fullTitle = `${demoPrefix}${title} · SuperCoach VIA`;
             <option value="UTC">UTC</option>
           </select>
         </div>
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-nav-toggle>Menu</button>
       </div>
-      <nav class="site-nav" id="site-nav" aria-label="Main" data-open="false">
-        <ul class="wrap nav-primary">
-          {PRIMARY_NAV.map((item) => (
-            <li><a href={withBase(base, item.href)} aria-current={current === item.key ? 'page' : undefined}>{item.label}</a></li>
-          ))}
-          <li class="more">
-            <button class="more-toggle" type="button" aria-expanded="false" aria-controls="more-list" data-more-toggle>More</button>
-            <ul class="more-list" id="more-list" hidden>
-              {MORE_NAV.map((item) => (
-                <li><a href={withBase(base, item.href)} aria-current={current === item.key ? 'page' : undefined}>{item.label}</a></li>
-              ))}
-            </ul>
-          </li>
-        </ul>
-      </nav>
     </header>
-    <ProvisionalStatus snapshotId={rel.snapshot_id} demo={rel.demo} generatedAt={rel.generated_at} base={base} />
-    <Freshness freshness={ov.freshness} season={rel.season} demo={rel.demo} releaseId={rel.release_id} />
+    {current !== 'team-sheet' && (<>
+      <ProvisionalStatus snapshotId={rel.snapshot_id} demo={rel.demo} generatedAt={rel.generated_at} base={base} />
+      <Freshness freshness={ov.freshness} season={rel.season} demo={rel.demo} releaseId={rel.release_id} />
+    </>)}
     {breadcrumbs && <div class="wrap"><Breadcrumbs items={breadcrumbs} /></div>}
-    <main id="main" class="wrap" tabindex="-1">
-      {rel.demo && (
+    <main id="main" class:list={['wrap', { front: current === 'overview' }]} tabindex="-1">
+      {rel.demo && current !== 'team-sheet' && (
         <div class="banner banner-demo" data-testid="demo-banner">
-          <p><strong>DEMO release.</strong> Every name and number here is synthetic test data, not AFL statistics.</p>
+          <p><strong>Demo</strong> This archive uses fictional players, clubs and scores.</p>
         </div>
       )}
       <div class="banner banner-info" data-release-notice hidden role="alert">
@@ -96,7 +107,7 @@ const fullTitle = `${demoPrefix}${title} · SuperCoach VIA`;
             {[...PRIMARY_NAV, ...MORE_NAV].map((item) => <li><a href={withBase(base, item.href)}>{item.label}</a></li>)}
           </ul>
         </nav>
-        <p class="muted">Release <code>{rel.release_id}</code> · snapshot <code>{rel.snapshot_id}</code>. Forecasts are disposal counts per player-game, not fantasy scores. <a href={withBase(base, 'methodology/')}>How this works</a>.</p>
+        {current === 'team-sheet' ? <p class="muted">Historical team sheets use a separate extract of the local match files. <a href={withBase(base, '#why-this-project')}>Why this repo exists</a></p> : <p class="muted">Release <code>{rel.release_id}</code> · snapshot <code title={rel.snapshot_id}>{rel.snapshot_id.slice(0, 19)}</code>. Forecasts are disposal counts per player-game, not fantasy scores. <a href={withBase(base, 'methodology/')}>How this works</a>.</p>}
       </div>
     </footer>
     <script>

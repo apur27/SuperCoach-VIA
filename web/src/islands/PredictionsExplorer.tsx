@@ -168,7 +168,9 @@ function PredictionTable({ ps, state, update, compare, setCompare, downloadHref 
         ) : null}
       </div>
       {sorted.length === 0 ? <p data-state="empty">No predictions match these filters.</p> : (
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable table: Predictions table">
+        <div>
+        <p className="scroll-hint" id="pred-scroll-hint">Scroll sideways for more columns</p>
+        <div aria-describedby="pred-scroll-hint" className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable table: Predictions table">
           <table>
             <caption>Predicted disposals — {stageText(ps.stage_label, ps.target_matches[0]?.stage_type)} {ps.season}</caption>
             <thead>
@@ -188,7 +190,7 @@ function PredictionTable({ ps, state, update, compare, setCompare, downloadHref 
             <tbody>
               {sorted.map((r) => (
                 <tr key={r.prediction_id}>
-                  <th scope="row"><a href={withBase(base, `player/?id=${encodeId(r.player_id)}`)}>{r.player_name}</a>{r.warnings.length ? <span className="muted"> ({r.warnings.join('; ')})</span> : null}</th>
+                  <th scope="row"><a href={withBase(base, `player/?id=${encodeId(r.player_id)}`)}>{r.player_name}</a>{r.warnings.length ? <span className="muted cell-note">{r.warnings.join('; ')}</span> : null}</th>
                   <td data-col="club" className="col-optional">{r.club_name}</td>
                   <td className="col-optional">{r.opponent_name ?? <span className="missing">not recorded</span>}</td>
                   <td className="col-optional">{r.scheduled_at ? <Instant iso={r.scheduled_at} /> : (r.scheduled_local ?? <span className="missing">not recorded</span>)}</td>
@@ -212,6 +214,7 @@ function PredictionTable({ ps, state, update, compare, setCompare, downloadHref 
               ))}
             </tbody>
           </table>
+        </div>
         </div>
       )}
       {ps.omissions.length ? (

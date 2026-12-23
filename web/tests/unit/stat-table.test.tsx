@@ -43,6 +43,10 @@ describe('StatTable', () => {
     const labels = renderToStaticMarkup(<StatTable caption="Career" stats={expandStats(['goal_assists'], { total: [9], observed_games: [10], eligible_games: [10] }, 10)} />);
     expect(cells(labels, 'Goal assists')).toEqual(['9', '0.9', '10 of 10', '100.0%']);
   });
+  it('does not add percentages together', () => {
+    const tog = renderToStaticMarkup(<StatTable caption="Career" stats={expandStats(['time_on_ground_pct'], { total: [844], observed_games: [10], eligible_games: [10] }, 10)} />);
+    expect(cells(tog, 'Time on ground %')).toEqual(['average only', '84.4', '10 of 10', '100.0%']);
+  });
   it('names the denominator column', () => {
     expect(html).toContain('<th scope="col" class="num">Games with data</th>');
   });

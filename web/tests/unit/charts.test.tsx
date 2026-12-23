@@ -36,3 +36,23 @@ describe('accessible SVG charts', () => {
     expect(html).toContain('No recorded values to chart');
   });
 });
+
+describe('chart order and context', () => {
+  const pts = (...ys: number[]) => ys.map((s) => ({ x: String(s), y: s - 2000 }));
+  it('puts seasons in time order when a later player started earlier (Daicos 2022 with Neale 2012)', () => {
+    const html = renderToStaticMarkup(<LineChart id="o" title="Seasons" description="d" xLabel="Season" yLabel="Mean" series={[{ name: 'A', points: pts(2022, 2023) }, { name: 'B', points: pts(2012, 2013, 2022) }]} />);
+    const rows = [...html.matchAll(/<th scope="row">(\d{4})<\/th>/g)].map((m) => m[1]);
+    expect(rows).toEqual(['2012', '2013', '2022', '2023']);
+  });
+  it('gives each of four series its own style and names it in the legend', () => {
+    const html = renderToStaticMarkup(<LineChart id="f" title="Four" description="d" xLabel="Season" yLabel="Mean" series={['A', 'B', 'C', 'D'].map((name) => ({ name, points: pts(2022, 2023) }))} />);
+    for (const n of [1, 2, 3, 4]) expect(html).toContain(`series-${n}`);
+    expect(html).toMatch(/D \(/);
+  });
+  it('draws a labelled average line and names each point', () => {
+    const html = renderToStaticMarkup(<LineChart id="r" title="Form" description="d" xLabel="Game" yLabel="Disposals" reference={{ label: 'Average', value: 15 }} series={[{ name: 'D', points: [{ x: 'G1', y: 10, note: '8 Mar v St Kilda' }, { x: 'G2', y: 20 }] }]} />);
+    expect(html).toContain('reference-line');
+    expect(html).toContain('Average 15');
+    expect(html).toContain('<title>8 Mar v St Kilda: 10</title>');
+  });
+});

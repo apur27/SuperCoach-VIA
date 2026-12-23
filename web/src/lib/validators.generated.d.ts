@@ -25,5 +25,6 @@ export declare const validatePredictionIndex: GeneratedValidator<ResourceTypes['
 export declare const validatePredictionSet: GeneratedValidator<ResourceTypes['prediction_set']>;
 export declare const validateQuality: GeneratedValidator<ResourceTypes['quality']>;
 export declare const validateRelease: GeneratedValidator<ResourceTypes['release']>;
+export declare const validateSeasonLab: GeneratedValidator<ResourceTypes['season_lab']>;
 export declare const validateTeamIndex: GeneratedValidator<ResourceTypes['team_index']>;
 export declare const validateTeamSeason: GeneratedValidator<ResourceTypes['team_season']>;

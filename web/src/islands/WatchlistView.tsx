@@ -7,8 +7,8 @@ import { classifyError, getLoader, siteBase, type ErrorKind } from './common/run
 import { useWatchlist } from './common/watch';
 import { NoScriptNotice } from './common/NoScript';
 import { downloadText } from './common/download';
-import { Stat } from './common/Stat';
-import { expandStats } from '../lib/stats';
+import { Instant } from './common/Instant';
+import { watchSummary } from '../lib/watch-summary';
 
 type Row = { state: 'loading' } | { state: 'ok'; p: PlayerDetail } | { state: 'error'; kind: ErrorKind };
 
@@ -71,27 +71,31 @@ export default function WatchlistView({ downloadHref }: { downloadHref: string }
       {ids.length === 0 ? (
         <p data-state="empty">Your watchlist is empty. Add players from a <a href={withBase(base, 'players/')}>player page</a> or <a href={withBase(base, 'predictions/')}>Predictions</a>.</p>
       ) : (
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable table: Watchlist">
-          <table>
-            <caption>Watched players ({ids.length})</caption>
-            <thead><tr><th scope="col">Player</th><th scope="col" className="num">Latest season disposals per game</th><th scope="col">Current forecast</th><th scope="col">Remove</th></tr></thead>
-            <tbody>
-              {ids.map((id) => {
-                const r = rows[id] ?? { state: 'loading' };
-                const name = r.state === 'ok' ? r.p.name : id;
-                const latest = r.state === 'ok' ? [...r.p.seasons].sort((a, b) => b.season - a.season)[0] : undefined;
-                return (
-                  <tr key={id}>
-                    <th scope="row">{r.state === 'ok' ? <a href={withBase(base, `player/?id=${encodeId(id)}`)}>{r.p.name}</a> : r.state === 'loading' ? <span>{id} (loading)</span> : <span className="missing">{id}: {r.kind === 'notfound' ? 'not in this release' : 'could not load'}</span>}</th>
-                    <td className="num">{latest ? <>{latest.season}: <Stat value={r.state === 'ok' ? expandStats(r.p.stat_names, latest.stats, latest.games).find((s) => s.stat === 'disposals')?.mean : null} digits={1} /></> : <span className="missing">not recorded</span>}</td>
-                    <td>{r.state === 'ok' && r.p.forecast ? `${formatStat(r.p.forecast.predicted_disposals, 1)} disposals v ${r.p.forecast.opponent_name ?? '?'}` : <span className="muted">none</span>}</td>
-                    <td><button type="button" className="secondary small" aria-label={`Remove ${name}`} onClick={() => store?.remove(id)}>Remove</button></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <section aria-labelledby="wl-h">
+          <h2 id="wl-h">Watched players ({ids.length})</h2>
+          <ul className="watch-cards">
+            {ids.map((id) => {
+              const r = rows[id] ?? { state: 'loading' };
+              const name = r.state === 'ok' ? r.p.name : id;
+              const s = r.state === 'ok' ? watchSummary(r.p) : null;
+              return (
+                <li key={id} className="watch-card" data-testid="watch-card">
+                  <h3>{r.state === 'ok' ? <a href={withBase(base, `player/?id=${encodeId(id)}`)}>{r.p.name}</a> : r.state === 'loading' ? <span>{id} (loading)</span> : <span className="missing">{id}: {r.kind === 'notfound' ? 'not in this release' : 'could not load'}</span>}</h3>
+                  {s?.context ? <p className="muted watch-context">{s.context}</p> : null}
+                  {s ? (
+                    <dl>
+                      <div><dt>Latest</dt><dd>{s.latest}</dd></div>
+                      <div><dt>Selection</dt><dd>{s.selection}</dd></div>
+                      <div><dt>Next match</dt><dd>{s.next ? <><a href={withBase(base, `match/?id=${encodeId(s.next.match_id)}`)}>{s.next.text}</a>{s.next.when.iso ? <>, <Instant iso={s.next.when.iso} /></> : s.next.when.local ? `, ${s.next.when.local} (local time)` : ''}</> : <span className="muted">No scheduled match in this release</span>}</dd></div>
+                      {r.state === 'ok' && r.p.forecast ? <div><dt>Forecast</dt><dd>{formatStat(r.p.forecast.predicted_disposals, 1)} disposals</dd></div> : null}
+                    </dl>
+                  ) : null}
+                  <button type="button" className="secondary small" aria-label={`Remove ${name}`} onClick={() => store?.remove(id)}>Remove</button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
       <div className="cluster">
         <button type="button" className="secondary" disabled={!ids.length} onClick={() => downloadText('supercoach-via-watchlist.json', store?.exportJson() ?? '', 'application/json')}>Export watchlist (JSON)</button>

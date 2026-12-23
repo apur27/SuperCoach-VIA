@@ -16,6 +16,7 @@ export const ROUTES: { path: string; h1: RegExp }[] = [
   { path: 'match/?id=k.ZGVtbzoyMDI2OnIwMTphLWI', h1: /Demo Club A v Demo Club B/ },
   { path: 'history/', h1: /history/i },
   { path: 'accuracy/', h1: /accuracy/i },
+  { path: 'lab/', h1: /season lab/i },
   { path: 'lists/', h1: /lists/i },
   { path: 'articles/', h1: /articles/i },
   { path: 'articles/demo-article-one/', h1: /demo article one/i },

@@ -58,6 +58,14 @@ export function matchSeasons(): number[] {
     .sort((a, b) => b - a);
 }
 
+/** Every player who played in the release season. */
+export function seasonPlayers() {
+  const { season } = manifest();
+  return readResource('player_index', 'players/index.json').players
+    .filter((p) => p.seasons?.includes(season) ?? p.last_season === season)
+    .map((p) => readResource('player_detail', `players/${p.key}.json`));
+}
+
 export interface RetainedInfo { releaseId: string; generatedAt: string }
 export function retainedReleases(): RetainedInfo[] {
   return (retainedDirsFromEnv() as string[]).map((d) => {

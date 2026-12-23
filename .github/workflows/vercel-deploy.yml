@@ -1,0 +1,66 @@
+# Deploy the read-only /api/mcp endpoint to Vercel. The site itself stays on GitHub Pages.
+# Vercel never builds: it only receives .vercel/output from scripts/build_vercel_mcp.sh.
+# The endpoint follows the live Pages release, so a data or site change needs no deploy here.
+# Needs repository secrets VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID (docs/hosting-vercel.md).
+# Third-party actions are pinned to full commit SHAs (tag noted alongside).
+name: vercel-deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/mcp/**"
+      - "scripts/build_vercel_mcp.sh"
+      - ".github/workflows/vercel-deploy.yml"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "production or preview"
+        type: choice
+        options: [production, preview]
+        default: production
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_CLI: vercel@69.5.1
+    steps:
+      - name: Check secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          for v in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            [ -n "${!v}" ] || { echo "::error::secret $v is not set (see docs/hosting-vercel.md)"; exit 1; }
+          done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: ".node-version"
+      - name: Link Vercel project
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          TARGET: ${{ inputs.target || 'production' }}
+        run: npx --yes "$VERCEL_CLI" pull --yes --environment="$TARGET" --token="$VERCEL_TOKEN"
+      - name: Build the MCP function (.vercel/output)
+        run: scripts/build_vercel_mcp.sh
+      - name: Deploy prebuilt output
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          TARGET: ${{ inputs.target || 'production' }}
+        run: |
+          if [ "$TARGET" = production ]; then PROD=--prod; else PROD=; fi
+          url="$(npx --yes "$VERCEL_CLI" deploy --prebuilt $PROD --token="$VERCEL_TOKEN")"
+          echo "MCP endpoint: $url/api/mcp" | tee -a "$GITHUB_STEP_SUMMARY"

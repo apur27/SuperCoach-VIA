@@ -88,6 +88,7 @@ _PATH_MODELS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^live/[^/]+/latest\.json$"), "live_snapshot"),
     (re.compile(r"^quality\.json$"), "quality"),
     (re.compile(r"^downloads\.json$"), "downloads"),
+    (re.compile(r"^lab/index\.json$"), "season_lab"),
 ]
 
 

@@ -41,7 +41,30 @@ function disclosure(button: HTMLButtonElement, panel: HTMLElement, opts: { useHi
   }
 }
 
+/** Marks tables that already fit, so the "Scroll sideways" hint shows only where there is something to scroll to. */
+function watchTables() {
+  const update = (wrap: HTMLElement) => wrap.toggleAttribute('data-fits', wrap.scrollWidth <= wrap.clientWidth + 1);
+  const sizes = new ResizeObserver((entries) => {
+    for (const e of entries) {
+      const wrap = e.target.closest<HTMLElement>('.table-wrap');
+      if (wrap) update(wrap);
+    }
+  });
+  const seen = new WeakSet<Element>();
+  const find = () => {
+    for (const el of document.querySelectorAll('.table-wrap, .table-wrap > table')) {
+      if (seen.has(el)) continue;
+      seen.add(el);
+      sizes.observe(el);
+    }
+  };
+  find();
+  const main = document.getElementById('main');
+  if (main) new MutationObserver(find).observe(main, { childList: true, subtree: true });
+}
+
 export function initShell() {
+  watchTables();
   const navToggle = document.querySelector<HTMLButtonElement>('[data-nav-toggle]');
   const nav = document.getElementById('site-nav');
   if (navToggle && nav) disclosure(navToggle, nav, { useHidden: false, closeOnOutside: false });

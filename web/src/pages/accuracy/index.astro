@@ -7,10 +7,11 @@ const idx = readResource('accuracy_index', 'accuracy/index.json');
 ---
 <AppLayout title="Accuracy" description="How accurate the disposal forecasts were: champion vs baseline, denominators, cohorts and intervals." current="accuracy">
   <h1>Forecast accuracy</h1>
-  <p class="lede">Champion model <code>{idx.champion_model_id ?? 'none'}</code> compared with baseline <code>{idx.baseline_model_id ?? 'none'}</code>. Prospective and replayed predictions are always reported separately.</p>
+  <p class="lede">How close past disposal forecasts were to the real result. Forecasts made before a match and forecasts rebuilt afterwards are always reported separately.</p>
+
   <AccuracyView client:load index={idx} releaseId={rel.release_id} />
   <section aria-labelledby="card-h">
     <h2 id="card-h">Model card</h2>
-    <p>{idx.model_card}</p>
+    <details class="provenance"><summary>Full technical record</summary><p>{idx.model_card}</p></details>
   </section>
 </AppLayout>

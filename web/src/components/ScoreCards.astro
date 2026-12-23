@@ -1,0 +1,22 @@
+---
+import type { MatchSummary } from '../lib/contracts';
+import { encodeId, withBase } from '../lib/ids';
+import { resultLine, stageText, teamScoreText } from '../lib/matches';
+import DateOnly from './DateOnly.astro';
+interface Props { matches: MatchSummary[]; testid?: string }
+const { matches, testid } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+{matches.length === 0 ? <p class="muted">None in this release.</p> : (
+  <ul class="score-cards" data-testid={testid}>
+    {matches.map((m) => (
+      <li>
+        <a class="score-card" href={withBase(base, `match/?id=${encodeURIComponent(encodeId(m.match_id))}`)}>
+          <span class="score-stage">{stageText(m.stage_label, m.stage_type)}, <DateOnly date={m.match_date} /></span>
+          {[m.home, m.away].map((t) => <span class:list={['score-team', { 'is-winner': m.winner_club_id === t.club_id }]}><span>{t.name}</span><span class="tabular">{t.score === null ? teamScoreText(t) : <>{t.goals !== null && t.behinds !== null && <small>{t.goals}.{t.behinds}</small>} <strong>{t.score}</strong></>}</span></span>)}
+          <span class="score-result">{resultLine(m)}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+)}

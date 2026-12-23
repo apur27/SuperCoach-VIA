@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { statusLabel, teamScoreText, resultLine, reasonText, isReplay, stageText, matchTitle } from '../../src/lib/matches';
+import { seasonReview, statusLabel, teamScoreText, resultLine, reasonText, isReplay, stageText, matchTitle, plainNote } from '../../src/lib/matches';
 import type { MatchSummary } from '../../src/lib/contracts';
 
 const team = (club_id: string, goals: number | null, behinds: number | null) => ({ club_id, name: club_id, goals, behinds, score: goals === null || behinds === null ? null : goals * 6 + behinds });
@@ -41,5 +41,31 @@ describe('match display', () => {
     const s = m({ stage_label: '17', stage_type: 'regular', home: team('Collingwood', 1, 1), away: team('Richmond', 0, 0) });
     expect(matchTitle(s)).toBe('Collingwood v Richmond, Round 17 2026');
     expect(matchTitle(m({ stage_label: 'Grand Final', stage_type: 'final' }))).toBe('a v b, Grand Final 2026');
+  });
+});
+
+describe('seasonReview', () => {
+  it('shows a completed season from a decided Grand Final when nothing is scheduled', () => {
+    const gf = m({ match_id: 'gf', stage_id: 'gf', stage_label: 'Grand Final', stage_type: 'final', match_date: '2026-09-26', home: team('Fremantle', 13, 11), away: team('Brisbane Lions', 14, 12), winner_club_id: 'Brisbane Lions' });
+    const r = seasonReview([gf, m({ match_id: 'pf', stage_id: 'pf', stage_type: 'final' })], []);
+    expect(r).toEqual({ kind: 'complete', match: gf, winner: 'Brisbane Lions', loser: 'Fremantle' });
+  });
+  it('is not complete while games are still scheduled, or when the Grand Final is drawn', () => {
+    const gf = m({ stage_id: 'gf', stage_type: 'final', winner_club_id: 'a' });
+    expect(seasonReview([gf], [m({ status: 'scheduled' })])?.kind).toBe('latest');
+    expect(seasonReview([m({ stage_id: 'gf', stage_type: 'final', winner_club_id: null })], [])?.kind).toBe('latest');
+  });
+  it('gives the latest result, or nothing for an empty release', () => {
+    const r1 = m({ match_id: 'r1' });
+    expect(seasonReview([r1], [])).toEqual({ kind: 'latest', match: r1 });
+    expect(seasonReview([], [])).toBeNull();
+  });
+});
+
+describe('release notes in plain words', () => {
+  it('replaces machine reasons with their explanation', () => {
+    expect(plainNote('No current forecast: unavailable (no_valid_future_fixture).')).toBe('No current forecast: no future matches are scheduled yet.');
+    expect(plainNote('legacy_unknown archive: imported legacy forecast CSVs')).toBe('Legacy archive: imported legacy forecast CSVs');
+    expect(plainNote('Imported from legacy CSV files.')).toBe('Imported from legacy CSV files.');
   });
 });

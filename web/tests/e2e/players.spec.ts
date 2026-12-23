@@ -73,3 +73,45 @@ test.describe('player directory', () => {
     await expect(page.getByTestId('player-forecast')).toContainText(/predicted/i);
   });
 });
+
+test.describe('compare two games', () => {
+  const player = 'player/?id=k.bGVnYWN5OmRlbW9fZmlsbGVyXzQ0';
+
+  test('two games chosen by keyboard are compared, shared by URL and cleared', async ({ page, problems }) => {
+    await page.goto(player);
+    const boxes = page.getByRole('checkbox', { name: /Compare the game on/ });
+    await expect(boxes).toHaveCount(4);
+    await boxes.nth(0).focus();
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('game-compare')).toContainText('One game chosen');
+    await boxes.nth(2).focus();
+    await page.keyboard.press('Space');
+    await expect(boxes.nth(1)).toBeDisabled();
+    await expect(page).toHaveURL(/season=2026/);
+    expect(new URL(page.url()).searchParams.get('compare')).toBe('demo:2026:r01:a-b~demo:2026:r02:a-c');
+    const table = page.getByRole('table', { name: /Two 2026 games compared/ });
+    await expect(table.getByRole('row', { name: /Disposals/ })).toContainText('-1');
+    await expect(table.getByRole('row', { name: /Clearances/ })).toContainText('not recorded in this season');
+    await expect(table.getByRole('row', { name: /Time on ground/ })).toContainText('not recorded in this season');
+    await expect(table.getByRole('link', { name: /2026/ })).toHaveCount(2);
+    await expect(table.getByRole('link', { name: 'Clearances' })).toHaveAttribute('href', /methodology\/#def-clearances$/);
+    await expect(page.getByTestId('compare-fact')).toContainText('Disposals 15 to 14 (-1)');
+    await expect(page.getByTestId('compare-limitation')).toContainText('cannot prove a midfield role');
+    await expect(page.getByTestId('compare-limitation')).toContainText('SuperCoach scores are not in this release');
+    await expect(page.getByTestId('compare-follow-up')).toContainText('?');
+
+    await page.reload();
+    await expect(page.getByRole('table', { name: /Two 2026 games compared/ })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Clear comparison' }).click();
+    await expect(page).not.toHaveURL(/compare=/);
+    await expect(page.getByRole('table', { name: /Two 2026 games compared/ })).toHaveCount(0);
+    expectClean(problems);
+  });
+
+  test('a bad compare parameter is ignored', async ({ page, problems }) => {
+    await page.goto(`${player}&compare=%3Cscript%3E~x`);
+    await expect(page.getByTestId('game-compare')).toContainText('Tick two games');
+    expectClean(problems);
+  });
+});

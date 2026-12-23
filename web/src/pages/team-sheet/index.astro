@@ -1,0 +1,8 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import TeamSheet from '../../islands/TeamSheet';
+---
+<AppLayout title="Grand Final teams" description="Explore six Grand Final teams from 2023 to 2025 and compare player disposals." current="team-sheet">
+  <noscript><p>The 2023 Collingwood team appears below. Enable JavaScript to change teams or swap players.</p></noscript>
+  <TeamSheet client:load />
+</AppLayout>

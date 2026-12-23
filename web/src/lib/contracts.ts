@@ -26,6 +26,7 @@ const VALIDATORS: { [K in ResourceKind]: GeneratedValidator<ResourceTypes[K]> } 
   prediction_set: V.validatePredictionSet,
   quality: V.validateQuality,
   release: V.validateRelease,
+  season_lab: V.validateSeasonLab,
   team_index: V.validateTeamIndex,
   team_season: V.validateTeamSeason,
 };
@@ -65,6 +66,7 @@ export function kindForPath(path: string): ResourceKind | null {
     [/^articles\/[^/]+\.json$/, 'article'],
     [/^live\/index\.json$/, 'live_index'],
     [/^live\/[^/]+\/[^/]+\.json$/, 'live_snapshot'],
+    [/^lab\/index\.json$/, 'season_lab'],
   ];
   for (const [re, kind] of rules) if (re.test(path)) return kind;
   return null;
